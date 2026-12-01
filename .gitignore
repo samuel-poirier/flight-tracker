@@ -31,6 +31,10 @@ __pycache__/
 
 # Go
 vendor/
+/bin/
+/flight-tracker
+*.exe
+*.test
 
 # Rust
 target/

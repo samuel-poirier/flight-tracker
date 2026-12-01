@@ -90,8 +90,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Placeholder until a stack is bootstrapped
-        run: |
-          echo "test: no application stack is installed yet."
-          echo "Replace this step when you add a stack."
-          echo "See .agents/skills/bootstrap-stack/SKILL.md"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...

@@ -1,2 +1,8 @@
 [files]
-extend-exclude = [".claude", ".cursor/skills", ".git"]
+extend-exclude = [
+  ".claude",
+  ".cursor/skills",
+  ".git",
+  # IATA codes are data. Several collide with English words (HAV, HEL, IST).
+  "internal/flight/airports.go",
+]
