@@ -1,0 +1,45 @@
+name: Agent task
+description: A bounded task for a coding agent, with proof the human will review
+title: "chore: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An agent implements this task. A human reviews the proof and merges.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The outcome, in one paragraph.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links, constraints, and decisions the agent must not re-open.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements. The agent is done when each one is true.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Proof expected
+      description: Commands, tests, screenshots, or logs the pull request must include.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Files or behaviors the agent must leave alone.
+    validations:
+      required: false

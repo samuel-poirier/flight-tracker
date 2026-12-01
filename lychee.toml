@@ -1,0 +1,8 @@
+no_progress = true
+max_retries = 3
+timeout = 30
+max_concurrency = 4
+exclude_path = [
+  "(^|/)\\.claude(/|$)",
+  "(^|/)\\.cursor/skills(/|$)",
+]

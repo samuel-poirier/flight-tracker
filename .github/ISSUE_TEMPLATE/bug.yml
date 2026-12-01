@@ -1,0 +1,35 @@
+name: Bug
+description: Something the product does that it should not do
+title: "fix: "
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The wrong result, including the error text when there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements, including the regression test.
+      placeholder: |
+        - [ ] The steps above no longer produce the wrong result
+        - [ ] A test at the public seam fails before the fix and passes after
+    validations:
+      required: true

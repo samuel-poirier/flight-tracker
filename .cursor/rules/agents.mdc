@@ -1,0 +1,6 @@
+---
+description: Read the canonical agent contract before changing this repository
+alwaysApply: true
+---
+
+Before you plan, edit, or open a pull request, read AGENTS.md at the repository root and follow it. It is the only agent contract. Skills live in `.agents/skills/`.

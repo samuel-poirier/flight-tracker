@@ -1,0 +1,2 @@
+[files]
+extend-exclude = [".claude", ".cursor/skills", ".git"]

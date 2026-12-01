@@ -1,0 +1,45 @@
+name: Feature
+description: A capability a human wants an agent to implement
+title: "feat: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write this so an agent can implement it and a human can check the proof.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is blocked, and what they need.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What is true when this ships, from the user's side.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements. The agent is done when each one is true.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: seams
+    attributes:
+      label: Test seams
+      description: The public boundary each behavior will be tested at.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this issue will not change.
+    validations:
+      required: false
