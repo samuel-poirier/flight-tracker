@@ -1,6 +1,6 @@
 # Read the shared calendar as iCal
 
-Flight tracker reads the shared Google Calendar through its secret address in iCal format. One HTTPS GET and a small ICS parser stay inside the Go standard library, stay read-only, and need no OAuth client. The address is a secret and comes from the environment or a gitignored file.
+Flight tracker reads a Google Calendar as iCalendar. One HTTPS GET and a small ICS parser stay inside the Go standard library, stay read-only, and need no OAuth client. The secret iCal address comes from the environment or a gitignored file. A public embed link is accepted too: each `src` calendar id is turned into that calendar's public `basic.ics` address, which works only when the calendar is public with full event details.
 
 ## Considered options
 

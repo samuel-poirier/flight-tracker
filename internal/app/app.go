@@ -42,6 +42,11 @@ func loader(cfg config.Config, now func() time.Time) (calendar.Loader, error) {
 			return nil, errors.New("calendar file could not be read")
 		}
 		return calendar.File(cfg.ICSFile), nil
+	case config.SourceEmbed:
+		if err := calendar.AllowedURL(cfg.EmbedURL); err != nil {
+			return nil, err
+		}
+		return calendar.Embed(cfg.EmbedURL, nil), nil
 	case config.SourceURL:
 		if err := calendar.AllowedURL(cfg.ICSURL); err != nil {
 			return nil, err

@@ -18,6 +18,7 @@ func TestFrom(t *testing.T) {
 		addr     string
 		file     string
 		url      string
+		embed    string
 		wantName string
 		wantErr  string
 		help     bool
@@ -103,6 +104,52 @@ func TestFrom(t *testing.T) {
 			wantName: "Riley",
 		},
 		{
+			name: "embed url",
+			env: map[string]string{
+				"FLIGHT_TRACKER_EMBED_URL": "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com",
+			},
+			kind:  config.SourceEmbed,
+			addr:  ":8080",
+			embed: "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com",
+		},
+		{
+			name: "embed link in the ics setting",
+			env: map[string]string{
+				"FLIGHT_TRACKER_ICS_URL": "https://calendar.google.com/calendar/embed?src=person%40gmail.com&ctz=America%2FToronto",
+			},
+			kind:  config.SourceEmbed,
+			addr:  ":8080",
+			url:   "https://calendar.google.com/calendar/embed?src=person%40gmail.com&ctz=America%2FToronto",
+			embed: "https://calendar.google.com/calendar/embed?src=person%40gmail.com&ctz=America%2FToronto",
+		},
+		{
+			name: "embed setting wins over a direct ics url",
+			args: []string{"--embed-url", "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com"},
+			env: map[string]string{
+				"FLIGHT_TRACKER_ICS_URL": "https://calendar.google.com/calendar/ical/example/basic.ics",
+			},
+			kind:  config.SourceEmbed,
+			addr:  ":8080",
+			url:   "https://calendar.google.com/calendar/ical/example/basic.ics",
+			embed: "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com",
+		},
+		{
+			name: "file beats embed",
+			args: []string{"--ics-file", "cal.ics", "--embed-url", "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com"},
+			kind: config.SourceFile,
+			addr: ":8080",
+			file: "cal.ics",
+		},
+		{
+			name: "demo beats embed",
+			args: []string{"--demo"},
+			env: map[string]string{
+				"FLIGHT_TRACKER_EMBED_URL": "https://calendar.google.com/calendar/embed?src=abc%40group.calendar.google.com",
+			},
+			kind: config.SourceDemo,
+			addr: ":8080",
+		},
+		{
 			name: "help",
 			args: []string{"--help"},
 			help: true,
@@ -129,6 +176,9 @@ func TestFrom(t *testing.T) {
 			}
 			if cfg.Kind != tt.kind || cfg.Addr != tt.addr || cfg.ICSFile != tt.file || cfg.ICSURL != tt.url {
 				t.Fatalf("cfg=%+v", cfg)
+			}
+			if (tt.kind == config.SourceEmbed || tt.embed != "") && cfg.EmbedURL != tt.embed {
+				t.Fatalf("embed=%q, want %q", cfg.EmbedURL, tt.embed)
 			}
 			wantName := tt.wantName
 			if wantName == "" {

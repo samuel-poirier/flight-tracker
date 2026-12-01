@@ -4,12 +4,14 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"html/template"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/samuel-poirier/flight-tracker/internal/calendar"
 	"github.com/samuel-poirier/flight-tracker/internal/flight"
 	"github.com/samuel-poirier/flight-tracker/internal/ics"
 )
@@ -46,6 +48,7 @@ type card struct {
 
 type pageData struct {
 	Name    string
+	Message string
 	Flights []card
 	Error   bool
 }
@@ -106,7 +109,7 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	flights, err := s.flights(r)
 	if err != nil {
-		resp.Error = "calendar unavailable"
+		resp.Error = userMessage(err)
 		status = http.StatusServiceUnavailable
 	} else {
 		for _, item := range present(now, flights) {
@@ -135,6 +138,10 @@ func (s *server) page(w http.ResponseWriter, r *http.Request) {
 	flights, err := s.flights(r)
 	if err != nil {
 		data.Error = true
+		data.Message = userMessage(err)
+		if data.Message == "calendar unavailable" {
+			data.Message = ""
+		}
 	} else {
 		data.Flights = present(now, flights)
 	}
@@ -146,6 +153,9 @@ func (s *server) flights(r *http.Request) ([]flight.Flight, error) {
 	events, err := s.load(r.Context())
 	if err != nil {
 		return nil, err
+	}
+	if calendar.BusyOnly(events) {
+		return nil, &calendar.Notice{Text: calendar.BusyOnlyMessage}
 	}
 	inputs := make([]flight.Event, len(events))
 	for i, ev := range events {
@@ -190,6 +200,14 @@ func present(now time.Time, flights []flight.Flight) []card {
 		}
 	}
 	return cards
+}
+
+func userMessage(err error) string {
+	var notice *calendar.Notice
+	if errors.As(err, &notice) && notice.Text != "" {
+		return notice.Text
+	}
+	return "calendar unavailable"
 }
 
 func commonHeaders(w http.ResponseWriter) {
