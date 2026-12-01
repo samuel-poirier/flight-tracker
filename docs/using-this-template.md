@@ -1,6 +1,6 @@
 # Use this template
 
-This repository is a starter for a new git repository that coding agents implement and a human merges. It does not contain an application stack.
+This file describes the starter this repository was created from. The application is flight tracker. The stack is Go, and the way to run it is in the [README](../README.md).
 
 ## Create the new repository
 
@@ -16,15 +16,16 @@ To keep the history instead, clone this repository and push it to a new remote.
 
 ## Add a stack
 
-Follow `.agents/skills/bootstrap-stack/SKILL.md`. The human names the stack. The skill adds the manifest, extends `.gitignore` and `.github/dependabot.yml`, and replaces the steps in the `test` job. The job name stays `test` unless `docs/branch-protection.md` is updated in the same pull request.
+The Go stack is already in place. `go.mod` is the manifest, `.gitignore` ignores build output, Dependabot watches the `gomod` ecosystem, and the `test` job runs `go build`, `go vet`, and `go test -race`. The procedure that was used is `.agents/skills/bootstrap-stack/SKILL.md`.
 
 ## Adapt CI
 
-`.github/workflows/pr.yml` is the source of truth for checks. Keep the hygiene jobs (`markdown-lint`, `link-check`, `spell-check`, `proof`, `conventional-commit`). Replace the body of `test`.
+`.github/workflows/pr.yml` is the source of truth for checks. The hygiene jobs stay (`markdown-lint`, `link-check`, `spell-check`, `proof`, `conventional-commit`). The `test` job builds, vets, and tests the Go module.
 
 Local equivalents:
 
 ```bash
+just verify
 bash scripts/check.sh
 python3 scripts/check_proof.py path/to/pr-body.md
 ```

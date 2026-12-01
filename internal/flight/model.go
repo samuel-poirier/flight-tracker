@@ -1,0 +1,26 @@
+package flight
+
+import "time"
+
+// Event is one calendar entry handed to selection.
+type Event struct {
+	Summary   string
+	Start     time.Time
+	End       time.Time
+	AllDay    bool
+	Cancelled bool
+	UID       string
+}
+
+// Flight is a card on the board.
+type Flight struct {
+	Origin          string
+	OriginCity      string
+	Destination     string
+	DestinationCity string
+	Designator      string
+	Departure       time.Time
+	Arrival         time.Time
+	InAir           bool
+	UID             string
+}

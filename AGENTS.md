@@ -4,9 +4,9 @@ This file is the only agent contract for the repository. `CLAUDE.md`, `GEMINI.md
 
 ## Project
 
-- Name: software-factory-repo-bootstrap
-- Purpose: a starter a human clones so coding agents can implement a new repository, and a human can review proof and merge.
-- Stack: none yet. Fill this in when a stack is added.
+- Name: flight-tracker
+- Purpose: show the next two flights from a shared Google Calendar.
+- Stack: Go 1.27, standard library only.
 - Human owner: [@samuel-poirier](https://github.com/samuel-poirier). The owner reviews proof and merges.
 
 ## Workflow
@@ -45,7 +45,7 @@ bash scripts/check.sh
 python3 scripts/check_proof.py path/to/pr-body.md
 ```
 
-`scripts/check.sh` is the local markdown lint, spell check, and link check. CI pins the GitHub Actions that run those jobs. The `test` job is a placeholder until a stack exists. The pull request title and the Proof section are checked in CI.
+`scripts/check.sh` is the local markdown lint, spell check, and link check. CI pins the GitHub Actions that run those jobs. The `test` job runs `go build ./...`, `go vet ./...`, and `go test -race ./...`. `just verify` is the local bundle: the `gofmt` check, `go vet`, `go test -race`, and `scripts/check.sh`. The pull request title and the Proof section are checked in CI.
 
 ## Skills
 
