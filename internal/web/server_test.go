@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/samuel-poirier/flight-tracker/internal/calendar"
 	"github.com/samuel-poirier/flight-tracker/internal/ics"
 	"github.com/samuel-poirier/flight-tracker/internal/web"
 )
@@ -194,6 +195,51 @@ func TestEmptyAndHiddenErrors(t *testing.T) {
 	}
 	if strings.Contains(failedAPI.Body.String(), secret) || !strings.Contains(failedAPI.Body.String(), "calendar unavailable") {
 		t.Fatalf("api=%s", failedAPI.Body.String())
+	}
+}
+
+func TestPublicCalendarMessages(t *testing.T) {
+	now := time.Date(2026, time.June, 15, 16, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name   string
+		events []ics.Event
+		err    error
+		phrase string
+	}{
+		{
+			name:   "not public",
+			err:    &calendar.Notice{Text: calendar.PublicAccessMessage},
+			phrase: "Make available to public",
+		},
+		{
+			name: "free busy only",
+			events: []ics.Event{
+				{UID: "a", Summary: "Busy"},
+				{UID: "b", Summary: "busy"},
+			},
+			phrase: "titled Busy",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+				return tt.events, tt.err
+			})
+			page := get(t, handler, "/")
+			if !strings.Contains(page.Body.String(), tt.phrase) || !strings.Contains(page.Body.String(), "See all event details") {
+				t.Fatalf("page=%s", page.Body.String())
+			}
+			if strings.Contains(page.Body.String(), "No upcoming flights") {
+				t.Fatal("busy or private calendar looked like an empty roster")
+			}
+			api := get(t, handler, "/api/flights")
+			if api.Code != http.StatusServiceUnavailable {
+				t.Fatalf("status=%d", api.Code)
+			}
+			if !strings.Contains(api.Body.String(), tt.phrase) || !strings.Contains(api.Body.String(), "secret iCal") {
+				t.Fatalf("api=%s", api.Body.String())
+			}
+		})
 	}
 }
 

@@ -16,7 +16,11 @@ Open `127.0.0.1` port `8080`. `--demo` serves a built-in example: one flight alr
 
 ## Connect the shared calendar
 
-The board uses the calendar's secret address in iCal format. That URL is read-only. Anyone who has it can read the whole calendar, so treat it like a password and do not commit it.
+The public embed link works when you do not have the secret iCal address. It looks like `https://calendar.google.com/calendar/embed?src=...&ctz=...`. Set `FLIGHT_TRACKER_EMBED_URL` to that whole link, or put the same link in `FLIGHT_TRACKER_ICS_URL`. The program reads each `src` calendar id and fetches that calendar's public `basic.ics` feed.
+
+That public feed works only when the calendar is shared publicly with full event details. In Google Calendar, open Settings, choose the calendar, then **Access permissions**. Turn on **Make available to public** and choose **See all event details**. If it is public as free/busy only, Google hides the titles (they show up as Busy) and no flights match. The board says so when every event is titled Busy.
+
+You can use the secret address in iCal format instead. That URL is read-only and works without making the calendar public. Anyone who has it can read the whole calendar, so treat it like a password and do not commit it.
 
 1. On a computer, open Google Calendar.
 2. Open Settings, then under **Settings for my calendars** choose the shared calendar that has the flights.
@@ -44,14 +48,17 @@ go run ./cmd/flight-tracker
 
 Flags override the environment variables of the same name.
 
-- `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address. Use https.
-- `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. Used instead of the URL when both are set.
-- `FLIGHT_TRACKER_DEMO` (`1`, `true`, or `yes`) or `--demo`: built-in example. Wins over the file and the URL.
+- `FLIGHT_TRACKER_DEMO` (`1`, `true`, or `yes`) or `--demo`: built-in example. This wins over every other source.
+- `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. This wins over either URL.
+- `FLIGHT_TRACKER_EMBED_URL` or `--embed-url`: Google Calendar embed link. This wins over a direct iCal URL.
+- `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address, or an embed link. An embed link here is treated as `FLIGHT_TRACKER_EMBED_URL`. Use https for a direct address.
 - `FLIGHT_TRACKER_NAME` or `--name`: heading on the board. Default `Flights`.
 - `FLIGHT_TRACKER_ADDR` or `--addr`: listen address. Default `:8080`.
 - `FLIGHT_TRACKER_CACHE_TTL` or `--cache-ttl`: how long a fetched calendar is reused. Default `5m`.
 
-One source is required. With none of demo, file, or URL, the process exits before it listens.
+One source is required. With none of demo, file, embed, or iCal URL, the process exits before it listens.
+
+An embed link can list several calendars (`src` more than once). Their events are merged, and the same event id is kept once. If any one of those feeds fails, the board shows the error and no flights, rather than a partial list.
 
 ## What the board shows
 

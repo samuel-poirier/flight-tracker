@@ -287,8 +287,8 @@
     <main class="{{if .Flights}}board{{end}}">
       {{if .Error}}
       <section class="empty">
-        <h2>Calendar unavailable</h2>
-        <p>The schedule could not be read. This page checks again in a minute.</p>
+        <h2>{{if .Message}}Calendar needs a change{{else}}Calendar unavailable{{end}}</h2>
+        <p>{{if .Message}}{{.Message}}{{else}}The schedule could not be read. This page checks again in a minute.{{end}}</p>
       </section>
       {{else if .Flights}}
       {{range .Flights}}
