@@ -79,13 +79,16 @@ Pass `--demo` as the command to run the example: `docker run --rm -p 8080:8080 f
 
 ## Develop
 
+[just](https://github.com/casey/just) runs the local commands:
+
 ```bash
-go build ./...
-go vet ./...
-go test -race ./...
-bash scripts/check.sh
+just dev
+just verify
+just fix
 ```
 
-CI runs those Go commands in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown, spelling, and link check.
+`just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
+
+CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown lint, spell check, and link check. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), and [lychee](https://github.com/lycheeverse/lychee).
 
 Agents follow [AGENTS.md](AGENTS.md). This repository is under the MIT License in `LICENSE`.

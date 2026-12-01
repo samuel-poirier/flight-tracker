@@ -25,6 +25,7 @@ The Go stack is already in place. `go.mod` is the manifest, `.gitignore` ignores
 Local equivalents:
 
 ```bash
+just verify
 bash scripts/check.sh
 python3 scripts/check_proof.py path/to/pr-body.md
 ```

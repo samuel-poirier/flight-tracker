@@ -45,7 +45,7 @@ bash scripts/check.sh
 python3 scripts/check_proof.py path/to/pr-body.md
 ```
 
-`scripts/check.sh` is the local markdown lint, spell check, and link check. CI pins the GitHub Actions that run those jobs. The `test` job runs `go build ./...`, `go vet ./...`, and `go test -race ./...`. The pull request title and the Proof section are checked in CI.
+`scripts/check.sh` is the local markdown lint, spell check, and link check. CI pins the GitHub Actions that run those jobs. The `test` job runs `go build ./...`, `go vet ./...`, and `go test -race ./...`. `just verify` is the local bundle: the `gofmt` check, `go vet`, `go test -race`, and `scripts/check.sh`. The pull request title and the Proof section are checked in CI.
 
 ## Skills
 
