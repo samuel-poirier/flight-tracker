@@ -150,6 +150,34 @@ func TestFrom(t *testing.T) {
 			addr: ":8080",
 		},
 		{
+			name: "google wins over a file",
+			args: []string{"--auth=google", "--ics-file", "cal.ics"},
+			env: map[string]string{
+				"GOOGLE_CLIENT_ID":     "test-client-id",
+				"GOOGLE_CLIENT_SECRET": "test-client-secret",
+				"HOME":                 "/tmp/home",
+			},
+			kind: config.SourceGoogle,
+			addr: ":8080",
+			file: "cal.ics",
+		},
+		{
+			name: "demo wins over google",
+			args: []string{"--demo", "--auth=google"},
+			kind: config.SourceDemo,
+			addr: ":8080",
+		},
+		{
+			name:    "google needs credentials",
+			args:    []string{"--auth=google"},
+			wantErr: "GOOGLE_CLIENT_ID",
+		},
+		{
+			name:    "unknown auth mode",
+			args:    []string{"--auth=device"},
+			wantErr: "FLIGHT_TRACKER_AUTH",
+		},
+		{
 			name: "help",
 			args: []string{"--help"},
 			help: true,
@@ -186,6 +214,14 @@ func TestFrom(t *testing.T) {
 			}
 			if cfg.Name != wantName {
 				t.Fatalf("name=%q, want %q", cfg.Name, wantName)
+			}
+			if tt.kind == config.SourceGoogle {
+				if cfg.CalendarID != "primary" || cfg.OAuthRedirect != "http://127.0.0.1:1" {
+					t.Fatalf("calendar=%q redirect=%q", cfg.CalendarID, cfg.OAuthRedirect)
+				}
+				if !strings.HasSuffix(cfg.TokenFile, "/.config/flight-tracker/google-token.json") {
+					t.Fatalf("token file=%s", cfg.TokenFile)
+				}
 			}
 			if cfg.CacheTTL <= 0 {
 				t.Fatalf("ttl=%s", cfg.CacheTTL)

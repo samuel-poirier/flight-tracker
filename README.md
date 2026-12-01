@@ -49,6 +49,7 @@ go run ./cmd/flight-tracker
 Flags override the environment variables of the same name.
 
 - `FLIGHT_TRACKER_DEMO` (`1`, `true`, or `yes`) or `--demo`: built-in example. This wins over every other source.
+- `FLIGHT_TRACKER_AUTH=google` or `--auth=google`: read events with the Google Calendar API and your own Google account. This wins over a file and over either URL.
 - `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. This wins over either URL.
 - `FLIGHT_TRACKER_EMBED_URL` or `--embed-url`: Google Calendar embed link. This wins over a direct iCal URL.
 - `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address, or an embed link. An embed link here is treated as `FLIGHT_TRACKER_EMBED_URL`. Use https for a direct address.
@@ -59,6 +60,72 @@ Flags override the environment variables of the same name.
 One source is required. With none of demo, file, embed, or iCal URL, the process exits before it listens.
 
 An embed link can list several calendars (`src` more than once). Their events are merged, and the same event id is kept once. If any one of those feeds fails, the board shows the error and no flights, rather than a partial list.
+
+## Google Calendar API
+
+Use this on a headless display, such as a Raspberry Pi Zero, when you want the API instead of an iCal feed. It is off unless `FLIGHT_TRACKER_AUTH=google`.
+
+Google's device-code flow cannot request calendar read access, so sign-in is a one-time browser approval and a paste-back.
+
+### Google Cloud setup
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project.
+2. Enable the Google Calendar API: APIs and Services, Library, Google Calendar API, Enable.
+3. Configure the OAuth consent screen: APIs and Services, OAuth consent screen. Choose External. Add the scope `https://www.googleapis.com/auth/calendar.readonly`. Add your Google account as a test user.
+4. Create credentials: APIs and Services, Credentials, Create credentials, OAuth client ID, application type Desktop app. Copy the client id and client secret into the environment. Do not commit them.
+
+While the consent screen's publishing status is **Testing**, Google expires refresh tokens after 7 days and the board asks you to sign in again. To keep the token, publish the app: OAuth consent screen, Publishing status, **In production**. The app stays unverified for this sensitive scope. That is fine for personal use. The consent screen shows a warning. You can continue past it.
+
+### Sign in from a phone
+
+```bash
+export FLIGHT_TRACKER_AUTH=google
+export GOOGLE_CLIENT_ID='<client id>'
+export GOOGLE_CLIENT_SECRET='<client secret>'
+export GOOGLE_CALENDAR_ID=primary
+export FLIGHT_TRACKER_TOKEN_FILE=/var/lib/flight-tracker/google-token.json
+go run ./cmd/flight-tracker
+```
+
+`GOOGLE_CALENDAR_ID` defaults to `primary`. For a shared calendar, use its calendar id. The program path-escapes it, including `@`.
+
+The page and the terminal show a Google sign-in link. The redirect is `http://127.0.0.1:1` unless you set `FLIGHT_TRACKER_OAUTH_REDIRECT`. Desktop app clients allow that loopback address.
+
+1. On your phone, open the flight tracker page.
+2. Tap **Sign in with Google** and approve calendar access.
+3. The browser then tries to open 127.0.0.1 and fails. That is expected.
+4. Copy the full address from the address bar.
+5. Go back to the flight tracker page and paste it. A bare code works too.
+
+The refresh token is stored in the token file with permissions `0600`. The directory is `0700`. The access token stays in memory and is refreshed before it expires. If Google says the token was revoked, the file is removed and the sign-in page comes back.
+
+`flight-tracker auth` does the same paste step in the terminal and then exits.
+
+### Raspberry Pi Zero
+
+Build a binary the Pi Zero can run:
+
+```bash
+CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=6 go build -o flight-tracker ./cmd/flight-tracker
+```
+
+Copy it to the Pi and keep the token file on persistent storage. An example systemd unit:
+
+```ini
+[Unit]
+Description=Flight tracker
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/flight-tracker.env
+ExecStart=/usr/local/bin/flight-tracker --auth=google --token-file /var/lib/flight-tracker/google-token.json
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Sign in once after the service is up, from a phone on the same network.
 
 ## What the board shows
 

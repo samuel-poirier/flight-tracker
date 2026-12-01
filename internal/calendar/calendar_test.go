@@ -134,6 +134,31 @@ func TestCacheRefreshesAndKeepsStale(t *testing.T) {
 	}
 }
 
+type dropErr struct{}
+
+func (dropErr) Error() string { return "sign in again" }
+func (dropErr) BypassCache()  {}
+
+func TestCacheDropsStaleOnSignInFailure(t *testing.T) {
+	now := time.Date(2026, time.June, 15, 16, 0, 0, 0, time.UTC)
+	fail := false
+	cache := calendar.NewCache(func(context.Context) ([]ics.Event, error) {
+		if fail {
+			return nil, dropErr{}
+		}
+		return []ics.Event{{Summary: "YUL-CUN 1884"}}, nil
+	}, time.Minute, func() time.Time { return now })
+	if _, err := cache.Events(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(2 * time.Minute)
+	fail = true
+	events, err := cache.Events(context.Background())
+	if err == nil || events != nil {
+		t.Fatalf("events=%v err=%v, want the sign-in error", events, err)
+	}
+}
+
 func TestCacheFirstFailure(t *testing.T) {
 	cache := calendar.NewCache(func(context.Context) ([]ics.Event, error) {
 		return nil, errors.New("calendar fetch failed")

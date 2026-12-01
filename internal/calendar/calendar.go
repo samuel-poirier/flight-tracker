@@ -108,15 +108,28 @@ func (c *Cache) Events(ctx context.Context) ([]ics.Event, error) {
 		if c.OnError != nil {
 			c.OnError(err)
 		}
-		if c.have {
+		// A revoked sign-in must not keep serving the previous roster.
+		if c.have && !bypassesCache(err) {
 			return cloneEvents(c.events), nil
 		}
+		c.have = false
+		c.events = nil
 		return nil, err
 	}
 	c.events = cloneEvents(events)
 	c.have = true
 	c.fetched = c.now()
 	return cloneEvents(c.events), nil
+}
+
+// cacheBypass marks a load error that should not be hidden behind stale events.
+type cacheBypass interface {
+	BypassCache()
+}
+
+func bypassesCache(err error) bool {
+	var marker cacheBypass
+	return errors.As(err, &marker)
 }
 
 func cloneEvents(in []ics.Event) []ics.Event {

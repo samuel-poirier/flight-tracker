@@ -9,6 +9,7 @@ import (
 
 	"github.com/samuel-poirier/flight-tracker/internal/calendar"
 	"github.com/samuel-poirier/flight-tracker/internal/config"
+	"github.com/samuel-poirier/flight-tracker/internal/googleauth"
 	"github.com/samuel-poirier/flight-tracker/internal/web"
 )
 
@@ -16,6 +17,20 @@ import (
 func Handler(cfg config.Config, now func() time.Time) (http.Handler, error) {
 	if now == nil {
 		now = time.Now
+	}
+	if cfg.Kind == config.SourceGoogle {
+		sess := googleSession(cfg, now)
+		if sess.NeedsSignIn() {
+			if _, err := sess.AuthorizationURL(); err != nil {
+				return nil, err
+			}
+		}
+		cache := calendar.NewCache(sess.Events, cfg.CacheTTL, now)
+		cache.OnError = func(err error) {
+			slog.Warn("calendar refresh failed", "err", err.Error())
+		}
+		board := web.New(cfg.Name, now, cache.Events)
+		return googleauth.Routes(sess, board), nil
 	}
 	load, err := loader(cfg, now)
 	if err != nil {
@@ -27,6 +42,25 @@ func Handler(cfg config.Config, now func() time.Time) (http.Handler, error) {
 		slog.Warn("calendar refresh failed", "err", err.Error())
 	}
 	return web.New(cfg.Name, now, cache.Events), nil
+}
+
+// GoogleSession builds the Calendar API client from configuration.
+func GoogleSession(cfg config.Config, now func() time.Time) *googleauth.Session {
+	return googleSession(cfg, now)
+}
+
+func googleSession(cfg config.Config, now func() time.Time) *googleauth.Session {
+	if now == nil {
+		now = time.Now
+	}
+	return &googleauth.Session{
+		ClientID:     cfg.ClientID,
+		ClientSecret: cfg.ClientSecret,
+		RedirectURI:  cfg.OAuthRedirect,
+		CalendarID:   cfg.CalendarID,
+		TokenPath:    cfg.TokenFile,
+		Now:          now,
+	}
 }
 
 func loader(cfg config.Config, now func() time.Time) (calendar.Loader, error) {

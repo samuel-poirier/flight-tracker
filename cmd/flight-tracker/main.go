@@ -14,12 +14,15 @@ import (
 
 	"github.com/samuel-poirier/flight-tracker/internal/app"
 	"github.com/samuel-poirier/flight-tracker/internal/config"
+	"github.com/samuel-poirier/flight-tracker/internal/googleauth"
 )
 
 const usageText = `flight-tracker shows the next two flights.
 
   flight-tracker --demo
   flight-tracker --name Avery --demo
+  flight-tracker --auth=google
+  flight-tracker auth
   flight-tracker --embed-url 'https://calendar.google.com/calendar/embed?src=...&ctz=America/Toronto'
   flight-tracker --ics-url https://calendar.google.com/calendar/ical/.../basic.ics
   flight-tracker --ics-file ./calendar.ics
@@ -29,7 +32,12 @@ The iCal URL is a secret. It is never printed.
 `
 
 func main() {
-	cfg, err := config.From(os.Args[1:], os.Getenv)
+	args := os.Args[1:]
+	authCmd := len(args) > 0 && args[0] == "auth"
+	if authCmd {
+		args = append([]string{"--auth=google"}, args[1:]...)
+	}
+	cfg, err := config.From(args, os.Getenv)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(os.Stdout, usageText)
@@ -37,6 +45,13 @@ func main() {
 		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+	if authCmd {
+		if err := googleauth.RunCLI(context.Background(), app.GoogleSession(cfg, time.Now), os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err.Error())
+			os.Exit(1)
+		}
+		return
 	}
 	if err := serve(cfg); err != nil {
 		fmt.Fprintln(os.Stderr, err)
