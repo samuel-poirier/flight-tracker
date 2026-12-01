@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/samuel-poirier/flight-tracker/internal/flight"
@@ -19,6 +20,7 @@ var templateFiles embed.FS
 var pageTmpl = template.Must(template.ParseFS(templateFiles, "templates/index.html"))
 
 type server struct {
+	name string
 	now  func() time.Time
 	load func(context.Context) ([]ics.Event, error)
 }
@@ -43,6 +45,7 @@ type card struct {
 }
 
 type pageData struct {
+	Name    string
 	Flights []card
 	Error   bool
 }
@@ -67,12 +70,17 @@ type apiFlight struct {
 }
 
 // New serves the board, the JSON feed, and the health check.
+// name is the heading. A blank name uses "Flights".
 // load errors are replaced with a fixed sentence so a secret calendar URL cannot leak into the page.
-func New(now func() time.Time, load func(context.Context) ([]ics.Event, error)) http.Handler {
+func New(name string, now func() time.Time, load func(context.Context) ([]ics.Event, error)) http.Handler {
 	if now == nil {
 		now = time.Now
 	}
-	s := &server{now: now, load: load}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = "Flights"
+	}
+	s := &server{name: name, now: now, load: load}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /api/flights", s.api)
@@ -123,7 +131,7 @@ func (s *server) page(w http.ResponseWriter, r *http.Request) {
 	commonHeaders(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	now := s.now()
-	data := pageData{}
+	data := pageData{Name: s.name}
 	flights, err := s.flights(r)
 	if err != nil {
 		data.Error = true

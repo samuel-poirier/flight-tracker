@@ -11,15 +11,16 @@ import (
 
 func TestFrom(t *testing.T) {
 	tests := []struct {
-		name    string
-		args    []string
-		env     map[string]string
-		kind    config.SourceKind
-		addr    string
-		file    string
-		url     string
-		wantErr string
-		help    bool
+		name     string
+		args     []string
+		env      map[string]string
+		kind     config.SourceKind
+		addr     string
+		file     string
+		url      string
+		wantName string
+		wantErr  string
+		help     bool
 	}{
 		{
 			name: "url from env",
@@ -79,6 +80,29 @@ func TestFrom(t *testing.T) {
 			wantErr: "positive",
 		},
 		{
+			name:     "name from env",
+			args:     []string{"--demo"},
+			env:      map[string]string{"FLIGHT_TRACKER_NAME": "Avery"},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantName: "Avery",
+		},
+		{
+			name:     "blank name uses the default",
+			args:     []string{"--demo", "--name", "   "},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantName: "Flights",
+		},
+		{
+			name:     "name flag overrides env",
+			args:     []string{"--demo", "--name", "Riley"},
+			env:      map[string]string{"FLIGHT_TRACKER_NAME": "Avery"},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantName: "Riley",
+		},
+		{
 			name: "help",
 			args: []string{"--help"},
 			help: true,
@@ -105,6 +129,13 @@ func TestFrom(t *testing.T) {
 			}
 			if cfg.Kind != tt.kind || cfg.Addr != tt.addr || cfg.ICSFile != tt.file || cfg.ICSURL != tt.url {
 				t.Fatalf("cfg=%+v", cfg)
+			}
+			wantName := tt.wantName
+			if wantName == "" {
+				wantName = "Flights"
+			}
+			if cfg.Name != wantName {
+				t.Fatalf("name=%q, want %q", cfg.Name, wantName)
 			}
 			if cfg.CacheTTL <= 0 {
 				t.Fatalf("ttl=%s", cfg.CacheTTL)

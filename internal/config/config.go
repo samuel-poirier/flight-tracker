@@ -18,9 +18,13 @@ const (
 	SourceURL  SourceKind = "url"
 )
 
+// DefaultName is the heading when no name is configured.
+const DefaultName = "Flights"
+
 // Config is the process configuration. Flags override environment variables.
 type Config struct {
 	Addr     string
+	Name     string
 	Kind     SourceKind
 	ICSURL   string
 	ICSFile  string
@@ -38,6 +42,7 @@ func From(args []string, getenv func(string) string) (Config, error) {
 	addr := fs.String("addr", envOr(getenv, "FLIGHT_TRACKER_ADDR", ":8080"), "listen address")
 	icsURL := fs.String("ics-url", getenv("FLIGHT_TRACKER_ICS_URL"), "secret iCal URL")
 	icsFile := fs.String("ics-file", getenv("FLIGHT_TRACKER_ICS_FILE"), "local .ics path")
+	boardName := fs.String("name", envOr(getenv, "FLIGHT_TRACKER_NAME", DefaultName), "name shown on the board")
 	ttlRaw := envOr(getenv, "FLIGHT_TRACKER_CACHE_TTL", "5m")
 	ttlDefault, err := time.ParseDuration(ttlRaw)
 	if err != nil {
@@ -49,9 +54,13 @@ func From(args []string, getenv func(string) string) (Config, error) {
 	}
 	cfg := Config{
 		Addr:     *addr,
+		Name:     strings.TrimSpace(*boardName),
 		ICSURL:   strings.TrimSpace(*icsURL),
 		ICSFile:  strings.TrimSpace(*icsFile),
 		CacheTTL: *ttl,
+	}
+	if cfg.Name == "" {
+		cfg.Name = DefaultName
 	}
 	switch {
 	case *demo:

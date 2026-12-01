@@ -17,6 +17,7 @@ func TestDemoBoard(t *testing.T) {
 		Kind:     config.SourceDemo,
 		CacheTTL: time.Minute,
 		Addr:     ":8080",
+		Name:     "Avery",
 	}, func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
@@ -28,12 +29,12 @@ func TestDemoBoard(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d", rec.Code)
 	}
-	for _, want := range []string{"1884", "TS 1885", "In the air", "Montreal", "Cancún"} {
+	for _, want := range []string{"Avery", "1884", "TS 1885", "In the air", "Montreal", "Cancún"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover", "MIA", "FLL"} {
+	for _, absent := range []string{"Dentist", "Layover", "MIA", "FLL", "Caroline"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("showed %q", absent)
 		}

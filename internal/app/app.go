@@ -26,7 +26,7 @@ func Handler(cfg config.Config, now func() time.Time) (http.Handler, error) {
 		// Loader errors are written so they do not contain the secret URL.
 		slog.Warn("calendar refresh failed", "err", err.Error())
 	}
-	return web.New(now, cache.Events), nil
+	return web.New(cfg.Name, now, cache.Events), nil
 }
 
 func loader(cfg config.Config, now func() time.Time) (calendar.Loader, error) {

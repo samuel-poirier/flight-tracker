@@ -5,7 +5,7 @@ This file is the only agent contract for the repository. `CLAUDE.md`, `GEMINI.md
 ## Project
 
 - Name: flight-tracker
-- Purpose: show Caroline's next two flights from a shared Google Calendar.
+- Purpose: show the next two flights from a shared Google Calendar.
 - Stack: Go 1.27, standard library only.
 - Human owner: [@samuel-poirier](https://github.com/samuel-poirier). The owner reviews proof and merges.
 

@@ -16,9 +16,10 @@ import (
 	"github.com/samuel-poirier/flight-tracker/internal/config"
 )
 
-const usageText = `flight-tracker shows Caroline's next two flights.
+const usageText = `flight-tracker shows the next two flights.
 
   flight-tracker --demo
+  flight-tracker --name Avery --demo
   flight-tracker --ics-url https://calendar.google.com/calendar/ical/.../basic.ics
   flight-tracker --ics-file ./calendar.ics
 

@@ -1,6 +1,6 @@
 # Flight tracker
 
-A one-page board for Caroline's next two flights. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown.
+A one-page board for the next two flights. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown. The heading is the configured name.
 
 Times on the page are America/Toronto. The page refreshes every minute. There are no third-party dependencies.
 
@@ -47,6 +47,7 @@ Flags override the environment variables of the same name.
 - `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address. Use https.
 - `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. Used instead of the URL when both are set.
 - `FLIGHT_TRACKER_DEMO` (`1`, `true`, or `yes`) or `--demo`: built-in example. Wins over the file and the URL.
+- `FLIGHT_TRACKER_NAME` or `--name`: heading on the board. Default `Flights`.
 - `FLIGHT_TRACKER_ADDR` or `--addr`: listen address. Default `:8080`.
 - `FLIGHT_TRACKER_CACHE_TTL` or `--cache-ttl`: how long a fetched calendar is reused. Default `5m`.
 

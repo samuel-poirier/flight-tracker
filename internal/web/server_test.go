@@ -55,7 +55,7 @@ func TestBoardAndAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	handler := web.New(func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	handler := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return events, nil
 	})
 
@@ -71,7 +71,8 @@ func TestBoardAndAPI(t *testing.T) {
 	}
 	body := page.Body.String()
 	for _, want := range []string{
-		"Caroline",
+		"Avery",
+		"Avery · next flights",
 		"YUL", "CUN", "Montreal", "Cancún",
 		"1884", "TS 1885",
 		"In the air", "Upcoming",
@@ -89,7 +90,7 @@ func TestBoardAndAPI(t *testing.T) {
 			t.Errorf("page missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover", "FLL", secret} {
+	for _, absent := range []string{"Dentist", "Layover", "FLL", "Caroline", secret} {
 		if strings.Contains(body, absent) {
 			t.Errorf("page should not contain %q", absent)
 		}
@@ -165,7 +166,7 @@ func TestBoardAndAPI(t *testing.T) {
 func TestEmptyAndHiddenErrors(t *testing.T) {
 	now := time.Date(2026, time.June, 15, 16, 0, 0, 0, time.UTC)
 	const secret = "super-secret-token"
-	empty := web.New(func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	empty := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return nil, nil
 	})
 	page := get(t, empty, "/")
@@ -177,7 +178,7 @@ func TestEmptyAndHiddenErrors(t *testing.T) {
 		t.Fatalf("api=%s", api.Body.String())
 	}
 
-	broken := web.New(func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	broken := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return nil, errors.New("fetch https://calendar.google.com/calendar/ical/" + secret + "/basic.ics failed")
 	})
 	failedPage := get(t, broken, "/")

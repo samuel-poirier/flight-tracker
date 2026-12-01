@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#10151c">
   <meta name="color-scheme" content="dark">
   <meta http-equiv="refresh" content="60">
-  <title>Caroline · next flights</title>
+  <title>{{.Name}} · next flights</title>
   <style>
     :root {
       color-scheme: dark;
@@ -281,7 +281,7 @@
   <div class="wrap">
     <header>
       <p class="kicker">Flight tracker</p>
-      <h1>Caroline</h1>
+      <h1>{{.Name}}</h1>
       <p class="deck">The next two flights, in Toronto time.</p>
     </header>
     <main class="{{if .Flights}}board{{end}}">
