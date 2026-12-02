@@ -23,4 +23,7 @@ type Flight struct {
 	Arrival         time.Time
 	InAir           bool
 	UID             string
+	// Delay is set when the event description names a delay, such as "delayed 45m".
+	// Zero means the description did not name one. The summary stays the route only.
+	Delay time.Duration
 }
