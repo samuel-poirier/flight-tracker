@@ -16,13 +16,14 @@ import (
 	"github.com/samuel-poirier/flight-tracker/internal/ics"
 )
 
-//go:embed templates/index.html
+//go:embed templates/*.html
 var templateFiles embed.FS
 
-var pageTmpl = template.Must(template.ParseFS(templateFiles, "templates/index.html"))
+var pageTmpl = template.Must(template.ParseFS(templateFiles, "templates/*.html"))
 
 type server struct {
 	name string
+	home string
 	now  func() time.Time
 	load func(context.Context) ([]ics.Event, error)
 }
@@ -48,6 +49,7 @@ type card struct {
 
 type pageData struct {
 	Name    string
+	Home    string
 	Message string
 	Flights []card
 	Error   bool
@@ -72,10 +74,11 @@ type apiFlight struct {
 	Status          string `json:"status"`
 }
 
-// New serves the board, the JSON feed, and the health check.
+// New serves the board, the pairing views, the JSON feed, and the health check.
 // name is the heading. A blank name uses "Flights".
+// home is the airport pairings leave and return to. A blank home uses YUL.
 // load errors are replaced with a fixed sentence so a secret calendar URL cannot leak into the page.
-func New(name string, now func() time.Time, load func(context.Context) ([]ics.Event, error)) http.Handler {
+func New(name, home string, now func() time.Time, load func(context.Context) ([]ics.Event, error)) http.Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -83,10 +86,16 @@ func New(name string, now func() time.Time, load func(context.Context) ([]ics.Ev
 	if name == "" {
 		name = "Flights"
 	}
-	s := &server{name: name, now: now, load: load}
+	home = strings.ToUpper(strings.TrimSpace(home))
+	if home == "" {
+		home = "YUL"
+	}
+	s := &server{name: name, home: home, now: now, load: load}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /api/flights", s.api)
+	mux.HandleFunc("GET /calendar", s.calendar)
+	mux.HandleFunc("GET /timeline", s.timeline)
 	mux.HandleFunc("GET /{$}", s.page)
 	return mux
 }
@@ -134,7 +143,7 @@ func (s *server) page(w http.ResponseWriter, r *http.Request) {
 	commonHeaders(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	now := s.now()
-	data := pageData{Name: s.name}
+	data := pageData{Name: s.name, Home: s.home}
 	flights, err := s.flights(r)
 	if err != nil {
 		data.Error = true
@@ -146,29 +155,15 @@ func (s *server) page(w http.ResponseWriter, r *http.Request) {
 		data.Flights = present(now, flights)
 	}
 	w.WriteHeader(http.StatusOK)
-	_ = pageTmpl.Execute(w, data)
+	_ = pageTmpl.ExecuteTemplate(w, "next", data)
 }
 
 func (s *server) flights(r *http.Request) ([]flight.Flight, error) {
-	events, err := s.load(r.Context())
+	all, err := s.loadAll(r)
 	if err != nil {
 		return nil, err
 	}
-	if calendar.BusyOnly(events) {
-		return nil, &calendar.Notice{Text: calendar.BusyOnlyMessage}
-	}
-	inputs := make([]flight.Event, len(events))
-	for i, ev := range events {
-		inputs[i] = flight.Event{
-			Summary:   ev.Summary,
-			Start:     ev.Start,
-			End:       ev.End,
-			AllDay:    ev.AllDay,
-			Cancelled: ev.Cancelled,
-			UID:       ev.UID,
-		}
-	}
-	return flight.Select(s.now(), inputs), nil
+	return flight.Upcoming(s.now(), all), nil
 }
 
 func present(now time.Time, flights []flight.Flight) []card {

@@ -56,7 +56,7 @@ func TestBoardAndAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	handler := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return events, nil
 	})
 
@@ -167,7 +167,7 @@ func TestBoardAndAPI(t *testing.T) {
 func TestEmptyAndHiddenErrors(t *testing.T) {
 	now := time.Date(2026, time.June, 15, 16, 0, 0, 0, time.UTC)
 	const secret = "super-secret-token"
-	empty := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	empty := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return nil, nil
 	})
 	page := get(t, empty, "/")
@@ -179,7 +179,7 @@ func TestEmptyAndHiddenErrors(t *testing.T) {
 		t.Fatalf("api=%s", api.Body.String())
 	}
 
-	broken := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+	broken := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 		return nil, errors.New("fetch https://calendar.google.com/calendar/ical/" + secret + "/basic.ics failed")
 	})
 	failedPage := get(t, broken, "/")
@@ -222,7 +222,7 @@ func TestPublicCalendarMessages(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := web.New("Avery", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+			handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
 				return tt.events, tt.err
 			})
 			page := get(t, handler, "/")
@@ -240,6 +240,172 @@ func TestPublicCalendarMessages(t *testing.T) {
 				t.Fatalf("api=%s", api.Body.String())
 			}
 		})
+	}
+}
+
+func TestPairingViews(t *testing.T) {
+	loc, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, loc)
+	events, err := calendar.ParseDemo(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const secret = "super-secret-token"
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return events, nil
+	})
+
+	cal := get(t, handler, "/calendar")
+	if cal.Code != http.StatusOK {
+		t.Fatalf("calendar status=%d", cal.Code)
+	}
+	body := cal.Body.String()
+	for _, want := range []string{
+		"Avery · Month",
+		"<strong>YUL</strong>",
+		"Next flights",
+		"Timeline",
+		"is-active",
+		"YUL–MIA–YUL",
+		"YUL–CUN–YUL",
+		"YUL–YYZ–LAX–YUL",
+		"YUL–FLL–YUL",
+		"YUL–MCO",
+		"Delayed",
+		"Open",
+		">Mon<",
+		"Times in Toronto. Pairings start and end at home (YUL).",
+		"December 2026",
+		"5 pairings from home",
+		"min-height: 44px",
+		"gc-2-3",
+		"gc-6-7",
+		"gc-4-8",
+		"gc-3-5",
+		"data-today",
+		"Previous month",
+		"Next month",
+		"data-swipe",
+		"month=2026-11",
+		"month=2027-01",
+		"60000",
+		`href="/"`,
+		`href="/timeline"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("calendar missing %q", want)
+		}
+	}
+	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`} {
+		if strings.Contains(body, absent) {
+			t.Errorf("calendar should not contain %q", absent)
+		}
+	}
+
+	selected := get(t, handler, "/calendar?month=2026-12&pairing=demo-yyz@example.com")
+	if selected.Code != http.StatusOK {
+		t.Fatalf("selected status=%d", selected.Code)
+	}
+	sheet := selected.Body.String()
+	for _, want := range []string{
+		"pairing selected",
+		"YUL → YYZ → LAX → YUL",
+		"layover in Toronto, 2 nights in Los Angeles",
+		"Delayed 45m",
+		"412", "791", "780",
+		"08:10", "09:25", "11:50", "17:15", "19:40", "00:55&#43;1",
+		"is-selected",
+		"aria-label=\"Close\"",
+		"2 nights",
+		"Los Angeles",
+		"Home",
+	} {
+		if !strings.Contains(sheet, want) {
+			t.Errorf("sheet missing %q", want)
+		}
+	}
+
+	bogus := get(t, handler, "/calendar?month=nope")
+	if !strings.Contains(bogus.Body.String(), "December 2026") {
+		t.Fatal("bad month did not fall back to the current month")
+	}
+
+	line := get(t, handler, "/timeline")
+	if line.Code != http.StatusOK {
+		t.Fatalf("timeline status=%d", line.Code)
+	}
+	track := line.Body.String()
+	for _, want := range []string{
+		"Avery · Timeline",
+		"pairings in order",
+		"1-day turn",
+		"overnight layover",
+		"Landed",
+		"On time",
+		"Delayed",
+		"Open",
+		"YUL → MIA → YUL",
+		"TS 1885",
+		"2 nights",
+		"1 night",
+		"330",
+		"is-active",
+		"60000",
+	} {
+		if !strings.Contains(track, want) {
+			t.Errorf("timeline missing %q", want)
+		}
+	}
+	if strings.Contains(track, "Dentist") || strings.Contains(track, "440") {
+		t.Fatal("timeline showed a non-flight or a trip outside the month")
+	}
+
+	open := get(t, handler, "/timeline?pairing=demo-yyz@example.com")
+	expanded := open.Body.String()
+	for _, want := range []string{
+		"Earlier",
+		"Later",
+		"landed",
+		"YUL → MIA → YUL",
+		"YUL → FLL → YUL",
+		"Delayed 45m",
+		"412",
+		"layover in Toronto, 2 nights in Los Angeles",
+	} {
+		if !strings.Contains(expanded, want) {
+			t.Errorf("expanded timeline missing %q", want)
+		}
+	}
+
+	other := web.New("Avery", "yyz", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return []ics.Event{
+			{UID: "a", Summary: "YYZ-YUL 10", Start: now.Add(24 * time.Hour), End: now.Add(30 * time.Hour)},
+			{UID: "b", Summary: "YUL-YYZ 11", Start: now.Add(48 * time.Hour), End: now.Add(54 * time.Hour)},
+		}, nil
+	})
+	home := get(t, other, "/timeline")
+	if !strings.Contains(home.Body.String(), "<strong>YYZ</strong>") || !strings.Contains(home.Body.String(), "home (YYZ)") || !strings.Contains(home.Body.String(), "YYZ → YUL → YYZ") {
+		t.Fatalf("home body=%s", home.Body.String())
+	}
+
+	broken := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return nil, errors.New("fetch https://calendar.google.com/calendar/ical/" + secret + "/basic.ics failed")
+	})
+	failed := get(t, broken, "/calendar")
+	if failed.Code != http.StatusOK || strings.Contains(failed.Body.String(), secret) || !strings.Contains(failed.Body.String(), "Calendar unavailable") {
+		t.Fatalf("failed calendar status=%d", failed.Code)
+	}
+
+	root := get(t, handler, "/")
+	rootBody := root.Body.String()
+	if !strings.Contains(rootBody, "<strong>YUL</strong>") || !strings.Contains(rootBody, `href="/calendar"`) || !strings.Contains(rootBody, `href="/timeline"`) {
+		t.Fatal("next-flights header is missing the home chip or the view links")
+	}
+	if strings.Contains(rootBody, "data-swipe") {
+		t.Fatal("the default view should stay on its own refresh")
 	}
 }
 

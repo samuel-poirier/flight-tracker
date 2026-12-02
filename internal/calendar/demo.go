@@ -36,9 +36,10 @@ func DemoICS(now time.Time) string {
 	at := func(day, hour, min int) time.Time {
 		return time.Date(y, m, day, hour, min, 0, 0, demoZone())
 	}
+	// Day 10 of the next month sits past the trailing days of this month's grid.
 	nextMonth := time.Date(y, m, 1, 0, 0, 0, 0, demoZone()).AddDate(0, 1, 0)
-	laterOut := time.Date(nextMonth.Year(), nextMonth.Month(), 3, 8, 0, 0, 0, demoZone())
-	laterBack := time.Date(nextMonth.Year(), nextMonth.Month(), 3, 18, 0, 0, 0, demoZone())
+	laterOut := time.Date(nextMonth.Year(), nextMonth.Month(), 10, 8, 0, 0, 0, demoZone())
+	laterBack := time.Date(nextMonth.Year(), nextMonth.Month(), 10, 18, 0, 0, 0, demoZone())
 
 	events := []string{
 		vevent("demo-mia-out@example.com", "YUL-MIA 100", "", at(1, 7, 15), at(1, 11, 5)),

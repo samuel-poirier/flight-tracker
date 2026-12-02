@@ -99,8 +99,13 @@ func civil(t time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, flight.Toronto())
 }
 
-// civilDays is the number of Toronto midnights from a to b.
+// DaysBetween is the number of Toronto civil dates from a to b.
 // Daylight-saving transitions do not change the count, because it walks dates.
+func DaysBetween(a, b time.Time) int {
+	return civilDays(a, b)
+}
+
+// civilDays is the number of Toronto midnights from a to b.
 func civilDays(a, b time.Time) int {
 	a = civil(a)
 	b = civil(b)

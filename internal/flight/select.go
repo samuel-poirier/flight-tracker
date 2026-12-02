@@ -11,17 +11,22 @@ import "time"
 // titles that are not a flight are ignored. An arrival exactly equal to now
 // has landed and is not shown. A delay parsed from the description is kept.
 func Select(now time.Time, events []Event) []Flight {
-	all := FromEvents(events)
-	flights := make([]Flight, 0, 2)
-	for _, item := range all {
+	return Upcoming(now, FromEvents(events))
+}
+
+// Upcoming keeps the first two flights in flights that have not landed by now.
+// flights must already be in FromEvents order. InAir is set from now.
+func Upcoming(now time.Time, flights []Flight) []Flight {
+	out := make([]Flight, 0, 2)
+	for _, item := range flights {
 		if !item.Arrival.After(now) {
 			continue
 		}
 		item.InAir = !item.Departure.After(now)
-		flights = append(flights, item)
-		if len(flights) == 2 {
+		out = append(out, item)
+		if len(out) == 2 {
 			break
 		}
 	}
-	return flights
+	return out
 }
