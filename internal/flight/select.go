@@ -1,10 +1,6 @@
 package flight
 
-import (
-	"slices"
-	"strings"
-	"time"
-)
+import "time"
 
 // Select returns at most two flights that have not landed yet.
 //
@@ -13,49 +9,19 @@ import (
 // that leave at the same instant are ordered by designator, then origin,
 // destination, and calendar UID. All-day entries, cancelled entries, and
 // titles that are not a flight are ignored. An arrival exactly equal to now
-// has landed and is not shown.
+// has landed and is not shown. A delay parsed from the description is kept.
 func Select(now time.Time, events []Event) []Flight {
-	flights := make([]Flight, 0, len(events))
-	for _, ev := range events {
-		if ev.AllDay || ev.Cancelled {
+	all := FromEvents(events)
+	flights := make([]Flight, 0, 2)
+	for _, item := range all {
+		if !item.Arrival.After(now) {
 			continue
 		}
-		if ev.Start.IsZero() || ev.End.IsZero() || !ev.End.After(ev.Start) || !ev.End.After(now) {
-			continue
+		item.InAir = !item.Departure.After(now)
+		flights = append(flights, item)
+		if len(flights) == 2 {
+			break
 		}
-		title, ok := ParseTitle(ev.Summary)
-		if !ok {
-			continue
-		}
-		flights = append(flights, Flight{
-			Origin:          title.Origin,
-			OriginCity:      City(title.Origin),
-			Destination:     title.Destination,
-			DestinationCity: City(title.Destination),
-			Designator:      title.Designator(),
-			Departure:       ev.Start,
-			Arrival:         ev.End,
-			InAir:           !ev.Start.After(now),
-			UID:             ev.UID,
-		})
-	}
-	slices.SortStableFunc(flights, func(a, b Flight) int {
-		if c := a.Departure.Compare(b.Departure); c != 0 {
-			return c
-		}
-		if c := strings.Compare(a.Designator, b.Designator); c != 0 {
-			return c
-		}
-		if c := strings.Compare(a.Origin, b.Origin); c != 0 {
-			return c
-		}
-		if c := strings.Compare(a.Destination, b.Destination); c != 0 {
-			return c
-		}
-		return strings.Compare(a.UID, b.UID)
-	})
-	if len(flights) > 2 {
-		return flights[:2]
 	}
 	return flights
 }

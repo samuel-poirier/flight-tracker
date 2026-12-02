@@ -173,6 +173,28 @@ func TestParseCalendar(t *testing.T) {
 				if len(events) != 1 || events[0].Summary != "YUL-CUN 1884" {
 					t.Fatalf("events=%+v", events)
 				}
+				if events[0].Description != "" {
+					t.Fatalf("alarm description leaked: %q", events[0].Description)
+				}
+			},
+		},
+		{
+			name: "description keeps a delay note",
+			in: join(
+				"BEGIN:VCALENDAR",
+				"BEGIN:VEVENT",
+				"UID:delay@example.com",
+				"SUMMARY:LAX-YUL 780",
+				"DESCRIPTION:Delayed 45m",
+				"DTSTART:20261212T214000Z",
+				"DTEND:20261213T055500Z",
+				"END:VEVENT",
+				"END:VCALENDAR",
+			),
+			check: func(t *testing.T, events []ics.Event) {
+				if len(events) != 1 || events[0].Description != "Delayed 45m" {
+					t.Fatalf("events=%+v", events)
+				}
 			},
 		},
 		{

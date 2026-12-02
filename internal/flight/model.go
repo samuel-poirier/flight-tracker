@@ -4,12 +4,13 @@ import "time"
 
 // Event is one calendar entry handed to selection.
 type Event struct {
-	Summary   string
-	Start     time.Time
-	End       time.Time
-	AllDay    bool
-	Cancelled bool
-	UID       string
+	Summary     string
+	Description string
+	Start       time.Time
+	End         time.Time
+	AllDay      bool
+	Cancelled   bool
+	UID         string
 }
 
 // Flight is a card on the board.
