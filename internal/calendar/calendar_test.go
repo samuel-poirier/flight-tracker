@@ -15,6 +15,7 @@ import (
 	"github.com/samuel-poirier/flight-tracker/internal/calendar"
 	"github.com/samuel-poirier/flight-tracker/internal/flight"
 	"github.com/samuel-poirier/flight-tracker/internal/ics"
+	"github.com/samuel-poirier/flight-tracker/internal/pairing"
 )
 
 func TestAllowedURLHidesTheSecret(t *testing.T) {
@@ -169,30 +170,95 @@ func TestDemoDropsNonFlights(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	inputs := make([]flight.Event, len(events))
-	for i, ev := range events {
-		inputs[i] = flight.Event{
-			Summary:   ev.Summary,
-			Start:     ev.Start,
-			End:       ev.End,
-			AllDay:    ev.AllDay,
-			Cancelled: ev.Cancelled,
-			UID:       ev.UID,
-		}
-	}
-	got := flight.Select(now, inputs)
+	got := flight.Select(now, demoInputs(events))
 	if len(got) != 2 {
 		t.Fatalf("len=%d, want 2", len(got))
 	}
-	if got[0].Designator != "1884" || !got[0].InAir || got[0].Origin != "YUL" || got[0].Destination != "CUN" {
+	// Mid-month, the Miami and Cancún turns have landed. The next two are the Fort Lauderdale overnight.
+	if got[0].Designator != "200" || got[0].InAir || got[0].Origin != "YUL" || got[0].Destination != "FLL" {
 		t.Fatalf("first=%+v", got[0])
 	}
-	if got[1].Designator != "TS 1885" || got[1].InAir || got[1].Origin != "CUN" {
+	if got[1].Designator != "201" || got[1].InAir || got[1].Origin != "FLL" {
 		t.Fatalf("second=%+v", got[1])
 	}
+	var layover bool
 	for _, ev := range events {
-		if ev.Summary == "Layover Cancún" && !ev.AllDay {
-			t.Fatal("layover should be all-day")
+		if ev.Summary == "Layover Los Angeles" {
+			layover = true
+			if !ev.AllDay {
+				t.Fatal("layover should be all-day")
+			}
 		}
 	}
+	if !layover {
+		t.Fatal("missing all-day layover")
+	}
+}
+
+func TestDemoPairings(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, flight.Toronto())
+	events, err := calendar.ParseDemo(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := pairing.Group("YUL", flight.FromEvents(demoInputs(events)))
+	wantRoutes := []string{
+		"YUL–MIA–YUL",
+		"YUL–CUN–YUL",
+		"YUL–YYZ–LAX–YUL",
+		"YUL–FLL–YUL",
+		"YUL–MCO",
+		"YUL–YOW–YUL",
+	}
+	if len(groups) != len(wantRoutes) {
+		t.Fatalf("routes=%v", demoRoutes(groups))
+	}
+	for i, route := range wantRoutes {
+		if pairing.RouteDash(groups[i]) != route {
+			t.Fatalf("route %d=%s, want %s", i, pairing.RouteDash(groups[i]), route)
+		}
+	}
+	if groups[2].Legs[2].Delay != 45*time.Minute {
+		t.Fatalf("delay=%s", groups[2].Legs[2].Delay)
+	}
+	if groups[3].Gaps[0].Track() != "1 night" {
+		t.Fatalf("overnight=%s", groups[3].Gaps[0].Track())
+	}
+	if !groups[4].Open || !groups[4].StartedAtHome {
+		t.Fatalf("open=%+v", groups[4])
+	}
+	wantState := []pairing.State{pairing.StateLanded, pairing.StateOnTime, pairing.StateDelayed, pairing.StateOnTime, pairing.StateOpen, pairing.StateOnTime}
+	for i, state := range wantState {
+		if got := groups[i].State(now); got != state {
+			t.Fatalf("state %d=%s, want %s", i, got, state)
+		}
+	}
+	next := flight.Select(now, demoInputs(events))
+	if len(next) != 2 || next[0].Designator != "1884" || next[0].InAir || next[1].Designator != "TS 1885" {
+		t.Fatalf("next=%+v", next)
+	}
+}
+
+func demoInputs(events []ics.Event) []flight.Event {
+	inputs := make([]flight.Event, len(events))
+	for i, ev := range events {
+		inputs[i] = flight.Event{
+			Summary:     ev.Summary,
+			Description: ev.Description,
+			Start:       ev.Start,
+			End:         ev.End,
+			AllDay:      ev.AllDay,
+			Cancelled:   ev.Cancelled,
+			UID:         ev.UID,
+		}
+	}
+	return inputs
+}
+
+func demoRoutes(groups []pairing.Pairing) []string {
+	out := make([]string, len(groups))
+	for i, group := range groups {
+		out[i] = pairing.RouteDash(group)
+	}
+	return out
 }
