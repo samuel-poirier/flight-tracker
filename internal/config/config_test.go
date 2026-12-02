@@ -20,6 +20,7 @@ func TestFrom(t *testing.T) {
 		url      string
 		embed    string
 		wantName string
+		wantHome string
 		wantErr  string
 		help     bool
 	}{
@@ -154,6 +155,34 @@ func TestFrom(t *testing.T) {
 			args: []string{"--help"},
 			help: true,
 		},
+		{
+			name:     "home from env",
+			args:     []string{"--demo"},
+			env:      map[string]string{"FLIGHT_TRACKER_HOME": "yyz"},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantHome: "YYZ",
+		},
+		{
+			name:     "home flag overrides env",
+			args:     []string{"--demo", "--home", "lax"},
+			env:      map[string]string{"FLIGHT_TRACKER_HOME": "YYZ"},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantHome: "LAX",
+		},
+		{
+			name:     "blank home uses YUL",
+			args:     []string{"--demo", "--home", "   "},
+			kind:     config.SourceDemo,
+			addr:     ":8080",
+			wantHome: "YUL",
+		},
+		{
+			name:    "home must be three letters",
+			args:    []string{"--demo", "--home", "AB"},
+			wantErr: "home airport",
+		},
 	}
 
 	for _, tt := range tests {
@@ -186,6 +215,13 @@ func TestFrom(t *testing.T) {
 			}
 			if cfg.Name != wantName {
 				t.Fatalf("name=%q, want %q", cfg.Name, wantName)
+			}
+			wantHome := tt.wantHome
+			if wantHome == "" {
+				wantHome = "YUL"
+			}
+			if cfg.Home != wantHome {
+				t.Fatalf("home=%q, want %q", cfg.Home, wantHome)
 			}
 			if cfg.CacheTTL <= 0 {
 				t.Fatalf("ttl=%s", cfg.CacheTTL)

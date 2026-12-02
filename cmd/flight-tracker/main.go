@@ -20,6 +20,7 @@ const usageText = `flight-tracker shows the next two flights.
 
   flight-tracker --demo
   flight-tracker --name Avery --demo
+  flight-tracker --home YYZ --demo
   flight-tracker --embed-url 'https://calendar.google.com/calendar/embed?src=...&ctz=America/Toronto'
   flight-tracker --ics-url https://calendar.google.com/calendar/ical/.../basic.ics
   flight-tracker --ics-file ./calendar.ics

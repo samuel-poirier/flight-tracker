@@ -29,12 +29,12 @@ func TestDemoBoard(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d", rec.Code)
 	}
-	for _, want := range []string{"Avery", "1884", "TS 1885", "In the air", "Montreal", "Cancún"} {
+	for _, want := range []string{"Avery", "200", "201", "Upcoming", "Montreal", "Fort Lauderdale"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover", "MIA", "FLL", "Caroline"} {
+	for _, absent := range []string{"Dentist", "Layover", "MIA", "1884", "Caroline"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("showed %q", absent)
 		}

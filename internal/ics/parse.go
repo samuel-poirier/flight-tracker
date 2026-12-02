@@ -15,12 +15,13 @@ const maxCalendar = 20 << 20
 // Event is one VEVENT. Start and End are absolute instants.
 // All-day events use DATE values and are flagged so the board can ignore them.
 type Event struct {
-	Summary   string
-	Start     time.Time
-	End       time.Time
-	AllDay    bool
-	Cancelled bool
-	UID       string
+	Summary     string
+	Description string
+	Start       time.Time
+	End         time.Time
+	AllDay      bool
+	Cancelled   bool
+	UID         string
 }
 
 // torontoLoc is the zone used when a date-time has neither Z nor TZID.
@@ -112,6 +113,8 @@ func (b *building) apply(name string, params map[string]string, value string) {
 	switch name {
 	case "SUMMARY":
 		b.ev.Summary = unescape(value)
+	case "DESCRIPTION":
+		b.ev.Description = unescape(value)
 	case "UID":
 		b.ev.UID = unescape(value)
 	case "STATUS":
