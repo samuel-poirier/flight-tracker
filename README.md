@@ -1,6 +1,6 @@
 # Flight tracker
 
-A one-page board for the next two flights. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown. The heading is the configured name.
+A board for the next two flights, plus the pairings those flights belong to. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown. The month and the timeline group the same flights into trips that leave home and come back. The heading is the configured name.
 
 Times on the page are America/Toronto. The page refreshes every minute. There are no third-party dependencies.
 
@@ -12,7 +12,7 @@ No calendar credentials required:
 go run ./cmd/flight-tracker --demo
 ```
 
-Open `127.0.0.1` port `8080`. `--demo` serves a built-in example: one flight already in the air, one later flight, and a few events the board ignores (a layover, a past flight, a non-flight).
+Open `127.0.0.1` port `8080`. `--demo` serves a built-in example for the current month: a landed turn, a same-day turn, a three-leg trip with a delayed return, an overnight, and an open pairing that has not come home. An all-day layover and a non-flight are in the file too, and the board ignores them. Nothing in the example is a real roster. The next two cards are whichever of those flights have not landed yet.
 
 ## Connect the shared calendar
 
@@ -53,6 +53,7 @@ Flags override the environment variables of the same name.
 - `FLIGHT_TRACKER_EMBED_URL` or `--embed-url`: Google Calendar embed link. This wins over a direct iCal URL.
 - `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address, or an embed link. An embed link here is treated as `FLIGHT_TRACKER_EMBED_URL`. Use https for a direct address.
 - `FLIGHT_TRACKER_NAME` or `--name`: heading on the board. Default `Flights`.
+- `FLIGHT_TRACKER_HOME` or `--home`: airport a pairing leaves and returns to. Three letters. Default `YUL`.
 - `FLIGHT_TRACKER_ADDR` or `--addr`: listen address. Default `:8080`.
 - `FLIGHT_TRACKER_CACHE_TTL` or `--cache-ttl`: how long a fetched calendar is reused. Default `5m`.
 
@@ -71,6 +72,29 @@ City names come from a small built-in list. An unknown airport code still shows,
 Repeating calendar rules are not expanded. Each flight should be its own timed event. Cancelled events are skipped. The fetched calendar is cached in memory. If a refresh fails, the previous events stay up and the next request tries again. The page itself reloads every minute, so "in the air" updates even while the calendar is cached.
 
 `GET /api/flights` returns the same two flights as JSON. `GET /healthz` returns `ok` when the process is up. It does not check the calendar.
+
+## Pairings
+
+`/` is still the next two flights. `/calendar` is the month. `/timeline` is the list. The header links the three, and shows the home airport. On the month and the timeline, about a minute with no tap, click, or key returns to `/`.
+
+A pairing starts when a flight leaves the home airport and ends on the flight that lands there again. It can have any number of legs. Times and calendar days use America/Toronto.
+
+The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar for the legs.
+
+The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open.
+
+How flights are grouped:
+
+1. All-day events, cancelled events, and titles that are not a flight are ignored. An all-day "Layover …" event stays off the board.
+2. The rest are ordered by departure, then flight number, origin, destination, and calendar id.
+3. A flight that leaves home opens a pairing. Later flights stay in it while each one departs from the airport where the previous one arrived. The flight that arrives home closes it. Two trips back to back are separate, including when the next one leaves later the same day.
+4. A same-day gap is a layover. Its length is the time from arrival to the next departure. A gap that reaches a later Toronto date is an overnight. The night count is the number of calendar dates between those instants, not a 24 hour wait, so an arrival at 23:50 and a departure at 00:20 the next date is one night. A daylight-saving change does not change the count.
+5. A pairing that has left home and has no flight back yet is open. The badge stays Open even if a leg was delayed. The delayed leg still shows its own delay.
+6. A flight that does not leave home, and does not continue the pairing already open, starts its own pairing. That covers a leading leg before the first trip from home, and a leg that skips to another airport. If a later connecting leg arrives home, that pairing closes. It is drawn with the others. The "from home" count does not include it.
+
+A delay is read from the event description, not the title. The description matches `delayed 45m` or `delayed by 2 hours`. The match is case-insensitive. The title stays the route only, so the existing title rules do not change. The event's start and end stay the times on the board. The delay is not added on top of them.
+
+Clocks on every view are America/Toronto. A leg that arrives on a later Toronto date shows `+1` (or more) on the arrival time.
 
 The page has no login. It shows a personal schedule, so keep the port on a private network. Errors never include the calendar URL.
 
