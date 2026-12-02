@@ -24,10 +24,14 @@ const (
 // DefaultName is the heading when no name is configured.
 const DefaultName = "Flights"
 
+// DefaultHome is the airport a pairing leaves and returns to.
+const DefaultHome = "YUL"
+
 // Config is the process configuration. Flags override environment variables.
 type Config struct {
 	Addr     string
 	Name     string
+	Home     string
 	Kind     SourceKind
 	ICSURL   string
 	EmbedURL string
@@ -51,6 +55,7 @@ func From(args []string, getenv func(string) string) (Config, error) {
 	embedURL := fs.String("embed-url", getenv("FLIGHT_TRACKER_EMBED_URL"), "Google Calendar embed URL")
 	icsFile := fs.String("ics-file", getenv("FLIGHT_TRACKER_ICS_FILE"), "local .ics path")
 	boardName := fs.String("name", envOr(getenv, "FLIGHT_TRACKER_NAME", DefaultName), "name shown on the board")
+	homeRaw := fs.String("home", envOr(getenv, "FLIGHT_TRACKER_HOME", DefaultHome), "home airport code")
 	ttlRaw := envOr(getenv, "FLIGHT_TRACKER_CACHE_TTL", "5m")
 	ttlDefault, err := time.ParseDuration(ttlRaw)
 	if err != nil {
@@ -58,6 +63,10 @@ func From(args []string, getenv func(string) string) (Config, error) {
 	}
 	ttl := fs.Duration("cache-ttl", ttlDefault, "how long a fetched calendar is reused")
 	if err := fs.Parse(args); err != nil {
+		return Config{}, err
+	}
+	home, err := normalizeHome(*homeRaw)
+	if err != nil {
 		return Config{}, err
 	}
 	directURL := strings.TrimSpace(*icsURL)
@@ -68,6 +77,7 @@ func From(args []string, getenv func(string) string) (Config, error) {
 	cfg := Config{
 		Addr:     *addr,
 		Name:     strings.TrimSpace(*boardName),
+		Home:     home,
 		ICSURL:   directURL,
 		EmbedURL: publicEmbed,
 		ICSFile:  strings.TrimSpace(*icsFile),
@@ -102,6 +112,26 @@ func envOr(getenv func(string) string, key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func normalizeHome(raw string) (string, error) {
+	code := strings.ToUpper(strings.TrimSpace(raw))
+	if code == "" {
+		return DefaultHome, nil
+	}
+	if len(code) != 3 || !letters(code) {
+		return "", errors.New("home airport must be a 3 letter code")
+	}
+	return code, nil
+}
+
+func letters(s string) bool {
+	for _, r := range s {
+		if r < 'A' || r > 'Z' {
+			return false
+		}
+	}
+	return true
 }
 
 func envBool(v string) bool {
