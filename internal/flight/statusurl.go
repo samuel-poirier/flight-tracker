@@ -6,23 +6,13 @@ import (
 	"strings"
 )
 
-// statusLinks is the carrier extension point. Jazz (QK) uses the Air Canada page
-// until the calendar's name for those flights is settled. The card still shows QK.
-var statusLinks = map[string]func(Flight, string) (string, string){
-	"AC": acStatusURL,
-	"QK": acStatusURL,
-}
-
 // ACStatusURL builds an Air Canada flight-status URL, or a reason to show instead.
-// A carrier with no entry returns an empty URL and an empty reason, and the card shows neither.
-// lang is part of the carrier-map signature. v1 links are English.
+// Every parsed flight is treated as Air Canada, including a title with no carrier
+// and a title that names another airline. The card still shows the title's carrier
+// text, or only the number when the title had none. lang is unused; links are English.
 func ACStatusURL(f Flight, lang string) (string, string) {
 	_ = lang
-	build, ok := statusLinks[strings.ToUpper(strings.TrimSpace(f.Airline))]
-	if !ok {
-		return "", ""
-	}
-	return build(f, "en")
+	return acStatusURL(f, "en")
 }
 
 func acStatusURL(f Flight, _ string) (string, string) {

@@ -94,20 +94,81 @@ func TestMissingStatusURL(t *testing.T) {
 	}
 }
 
-func TestNonACHasNoStatusURL(t *testing.T) {
+func TestEveryFlightUsesAirCanada(t *testing.T) {
 	when := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	for _, item := range []flight.Flight{
 		{Airline: "TS", Number: "1885", Origin: "CUN", Departure: when},
 		{Number: "1884", Origin: "YUL", Departure: when},
+		{Airline: "QK", Number: "1863", Origin: "YUL", Departure: when},
+		{Number: "0885", Origin: "LIR", Departure: when},
 	} {
 		got, reason := flight.ACStatusURL(item, "en")
-		if got != "" || reason != "" {
+		if reason != "" || !strings.Contains(got, "c=AC&l=en") {
 			t.Fatalf("%+v url=%q reason=%q", item, got, reason)
 		}
 	}
-	jazz, reason := flight.ACStatusURL(flight.Flight{Airline: "QK", Number: "1863", Origin: "YUL", Departure: when}, "en")
-	if reason != "" || !strings.Contains(jazz, "c=AC") || strings.Contains(jazz, "c=QK") {
-		t.Fatalf("jazz=%s reason=%s", jazz, reason)
+	padded, reason := flight.ACStatusURL(flight.Flight{Number: "0885", Origin: "LIR", Departure: when}, "en")
+	if reason != "" || !strings.Contains(padded, "f=885&") || strings.Contains(padded, "f=0885") {
+		t.Fatalf("padded=%s reason=%s", padded, reason)
+	}
+	transat, reason := flight.ACStatusURL(flight.Flight{Airline: "TS", Number: "1885", Origin: "CUN", Departure: when}, "en")
+	if reason != "" || !strings.Contains(transat, "f=1885") || !strings.Contains(transat, "c=AC") || strings.Contains(transat, "c=TS") {
+		t.Fatalf("ts=%s reason=%s", transat, reason)
+	}
+}
+
+func TestCarrierlessTitleBuildsAnAirCanadaURL(t *testing.T) {
+	start := time.Date(2026, 11, 3, 17, 20, 0, 0, flight.Toronto())
+	got, ok := oneFlight(t, flight.Event{
+		Summary:   "Flight 1885 from LIR to YUL",
+		Start:     start,
+		End:       start.Add(4 * time.Hour),
+		UID:       "plain-1885",
+		StartKind: flight.StartTZID,
+		TZID:      "America/Costa_Rica",
+	})
+	if !ok || got.Airline != "" || got.Designator != "1885" || got.Origin != "LIR" {
+		t.Fatalf("flight=%+v ok=%v", got, ok)
+	}
+	link, reason := flight.ACStatusURL(got, "en")
+	const want = "https://www.aircanada.com/flifo/flight-details?f=1885&t=20261103&o=LIR&c=AC&l=en"
+	if link != want || reason != "" {
+		t.Fatalf("link=%s reason=%s", link, reason)
+	}
+
+	gmail, ok := flight.ParseTitle("Flight to Montréal (1885)")
+	if !ok || gmail.Airline != "" || gmail.Number != "1885" || gmail.Place != "Montréal" || gmail.Format != flight.FormatGmail {
+		t.Fatalf("gmail=%+v ok=%v", gmail, ok)
+	}
+	zero, ok := oneFlight(t, flight.Event{
+		Summary: "Flight 0885 from LIR to YUL",
+		Start:   start,
+		End:     start.Add(4 * time.Hour),
+		UID:     "plain-0885",
+	})
+	if !ok || zero.Number != "0885" || zero.Designator != "0885" {
+		t.Fatalf("zero=%+v ok=%v", zero, ok)
+	}
+	link, reason = flight.ACStatusURL(zero, "en")
+	if reason != "" || !strings.Contains(link, "f=885&t=20261103&o=LIR&c=AC&l=en") {
+		t.Fatalf("zero link=%s reason=%s", link, reason)
+	}
+}
+
+func TestCarrierlessMergesWithAC(t *testing.T) {
+	start := time.Date(2026, 12, 3, 16, 0, 0, 0, time.UTC)
+	end := start.Add(4 * time.Hour)
+	got := flight.FromEvents([]flight.Event{
+		{Summary: "Flight 1885 from LIR to YUL", Start: start, End: end, UID: "plain"},
+		{Summary: "Flight AC 1885 from LIR to YUL", Start: start, End: end, UID: "ac"},
+		{Summary: "Flight TS 1885 from LIR to YUL", Start: start, End: end, UID: "ts"},
+	})
+	if len(got) != 1 {
+		t.Fatalf("len=%d %+v", len(got), got)
+	}
+	link, reason := flight.ACStatusURL(got[0], "en")
+	if reason != "" || !strings.Contains(link, "f=1885") || !strings.Contains(link, "o=LIR") || !strings.Contains(link, "c=AC&l=en") {
+		t.Fatalf("link=%s reason=%s card=%+v", link, reason, got[0])
 	}
 }
 

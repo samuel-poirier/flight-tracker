@@ -30,14 +30,16 @@ func (t Title) Designator() string {
 // The route pattern stays first so the existing summaries keep their origin and destination.
 var (
 	routeRE  = regexp.MustCompile(`(?i)^\s*([A-Z]{3})\s*[-–—/]\s*([A-Z]{3})\s+([A-Z]{2,3})?\s*(\d{1,4}[A-Z]?)\s*$`)
-	manualRE = regexp.MustCompile(`(?i)^\s*Flight\s+([A-Z]{2,3})\s+(\d{1,4}[A-Z]?)\s+from\s+([A-Z]{3})\s+to\s+([A-Z]{3})\s*$`)
-	gmailRE  = regexp.MustCompile(`(?i)^\s*Flight\s+to\s+(.+?)\s+\(([A-Z]{2,3})\s+(\d{1,4}[A-Z]?)\)\s*$`)
+	manualRE = regexp.MustCompile(`(?i)^\s*Flight\s+(?:([A-Z]{2,3})\s+)?(\d{1,4}[A-Z]?)\s+from\s+([A-Z]{3})\s+to\s+([A-Z]{3})\s*$`)
+	gmailRE  = regexp.MustCompile(`(?i)^\s*Flight\s+to\s+(.+?)\s+\((?:([A-Z]{2,3})\s+)?(\d{1,4}[A-Z]?)\)\s*$`)
 	iataTail = regexp.MustCompile(`(?i)(?:^|\s)([A-Z]{3})\s*$`)
 )
 
 // ParseTitle reads a route ("YUL-CUN 1884", "CUN-YUL TS1885"), a manual title
-// ("Flight AC 1862 from LIR to YUL"), or a Gmail title ("Flight to Montréal (AC 1862)").
-// Matching is case-insensitive. A Gmail title has no origin; that comes from the location.
+// ("Flight 1885 from LIR to YUL" or "Flight AC 1862 from LIR to YUL"), or a Gmail
+// title ("Flight to Montréal (1885)" or "Flight to Montréal (AC 1862)").
+// The carrier is optional. Matching is case-insensitive. A Gmail title has no
+// origin; that comes from the location.
 func ParseTitle(summary string) (Title, bool) {
 	if match := routeRE.FindStringSubmatch(summary); match != nil {
 		return Title{

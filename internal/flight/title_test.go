@@ -37,6 +37,7 @@ func TestParseTitle(t *testing.T) {
 		{name: "single letter prefix", in: "YUL-CUN T1884", ok: false},
 		{name: "trailing note", in: "YUL-CUN 1884 delayed", ok: false},
 		{name: "manual", in: "Flight AC 1862 from LIR to YUL", ok: true, origin: "LIR", dest: "YUL", airline: "AC", number: "1862"},
+		{name: "manual no carrier", in: "Flight 1885 from LIR to YUL", ok: true, origin: "LIR", dest: "YUL", number: "1885"},
 		{name: "manual lowercase", in: "  flight qk 1863 from yul to lir  ", ok: true, origin: "YUL", dest: "LIR", airline: "QK", number: "1863"},
 		{name: "prose is not manual", in: "Flight YUL-CUN 1884", ok: false},
 	}

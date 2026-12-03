@@ -42,10 +42,10 @@ func TestStatusQR(t *testing.T) {
 	if len(cards) != 3 {
 		t.Fatalf("articles=%d", len(cards)-1)
 	}
-	if strings.Contains(cards[1], `<svg class="qr"`) || !strings.Contains(cards[2], `<svg class="qr"`) {
-		t.Fatal("non-AC card took a QR or the AC card lost its own")
+	if !strings.Contains(cards[1], `<svg class="qr"`) || !strings.Contains(cards[1], "TS 1885") || !strings.Contains(cards[2], `<svg class="qr"`) {
+		t.Fatal("a titled carrier lost its text or its QR")
 	}
-	if len(mixed) != 2 || mixed[0].StatusURL != "" || !strings.Contains(mixed[1].StatusURL, "c=AC") {
+	if len(mixed) != 2 || !strings.Contains(mixed[0].StatusURL, "c=AC") || strings.Contains(mixed[0].StatusURL, "c=TS") || !strings.Contains(mixed[1].StatusURL, "c=AC") {
 		t.Fatalf("mixed api=%+v", mixed)
 	}
 

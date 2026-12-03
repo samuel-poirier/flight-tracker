@@ -8,4 +8,4 @@ The home board draws an Air Canada status QR in the server and inlines the SVG. 
 
 ## Consequences
 
-Input longer than 106 bytes has no code. Only Air Canada, and Jazz sent as Air Canada, get a link. The month and the timeline do not draw the code.
+Input longer than 106 bytes has no code. Every parsed flight gets an Air Canada link, with `c=AC`, including a title that names no carrier or names another airline. The card text stays the title's carrier, or only the number. The month and the timeline do not draw the code.

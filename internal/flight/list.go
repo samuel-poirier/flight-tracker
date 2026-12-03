@@ -97,9 +97,10 @@ func designator(airline, number string) string {
 	return airline + " " + number
 }
 
-// mergeDuplicates keeps one row when the carrier, number, origin, and
-// origin-local date match. Jazz counts as Air Canada for that key only.
-// A start-time disagreement does not remove the status link.
+// mergeDuplicates keeps one row when the number, origin, and origin-local
+// date match. The carrier is not part of the difference: a missing carrier,
+// Air Canada, Jazz, and any other code are the same flight. A start-time
+// disagreement does not remove the status link.
 func mergeDuplicates(flights []Flight) []Flight {
 	groups := make(map[string][]Flight)
 	order := make([]string, 0, len(flights))
@@ -122,15 +123,8 @@ func duplicateKey(f Flight) string {
 	if !ok {
 		return "\x00" + f.UID + "\x00" + f.Departure.UTC().Format(time.RFC3339Nano)
 	}
-	return canonicalCarrier(f.Airline) + "\x00" + canonicalNumber(f.Number) + "\x00" + strings.ToUpper(f.Origin) + "\x00" + date
-}
-
-func canonicalCarrier(airline string) string {
-	airline = strings.ToUpper(strings.TrimSpace(airline))
-	if airline == "QK" {
-		return "AC"
-	}
-	return airline
+	// Every flight is Air Canada for this key, whatever the title wrote.
+	return "AC\x00" + canonicalNumber(f.Number) + "\x00" + strings.ToUpper(f.Origin) + "\x00" + date
 }
 
 func canonicalNumber(number string) string {
