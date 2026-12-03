@@ -14,6 +14,7 @@ import (
 	"github.com/samuel-poirier/flight-tracker/internal/calendar"
 	"github.com/samuel-poirier/flight-tracker/internal/flight"
 	"github.com/samuel-poirier/flight-tracker/internal/ics"
+	"github.com/samuel-poirier/flight-tracker/internal/qr"
 )
 
 //go:embed templates/*.html
@@ -45,6 +46,9 @@ type card struct {
 	Countdown       string
 	Status          string
 	StatusValue     string
+	StatusURL       string
+	QR              template.HTML
+	QRNote          string
 }
 
 type pageData struct {
@@ -72,6 +76,7 @@ type apiFlight struct {
 	Arrival         string `json:"arrival"`
 	Duration        string `json:"duration"`
 	Status          string `json:"status"`
+	StatusURL       string `json:"statusUrl,omitempty"`
 }
 
 // New serves the board, the pairing views, the JSON feed, and the health check.
@@ -132,6 +137,7 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 				Arrival:         item.ArriveISO,
 				Duration:        item.Duration,
 				Status:          item.StatusValue,
+				StatusURL:       item.StatusURL,
 			})
 		}
 	}
@@ -175,6 +181,7 @@ func present(now time.Time, flights []flight.Flight) []card {
 			status = "In the air"
 			value = "in_air"
 		}
+		link, svg, note := statusCode(item)
 		cards[i] = card{
 			Origin:          item.Origin,
 			OriginCity:      item.OriginCity,
@@ -192,9 +199,24 @@ func present(now time.Time, flights []flight.Flight) []card {
 			Countdown:       flight.Countdown(now, item.Departure, item.Arrival),
 			Status:          status,
 			StatusValue:     value,
+			StatusURL:       link,
+			QR:              svg,
+			QRNote:          note,
 		}
 	}
 	return cards
+}
+
+func statusCode(item flight.Flight) (string, template.HTML, string) {
+	link, note := flight.ACStatusURL(item, "en")
+	if link == "" {
+		return "", "", note
+	}
+	matrix, err := qr.Encode(link)
+	if err != nil {
+		return "", "", "status link could not be drawn"
+	}
+	return link, template.HTML(qr.SVG(matrix)), ""
 }
 
 func userMessage(err error) string {
