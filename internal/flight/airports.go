@@ -1,6 +1,10 @@
 package flight
 
-import "strings"
+import (
+	"strings"
+	"sync"
+	"time"
+)
 
 // cities are the names shown under an IATA code. A missing code still renders;
 // the city line is left blank.
@@ -148,4 +152,199 @@ var cities = map[string]string{
 // City returns a short city name for an IATA code, or empty when the code is not in the built-in map.
 func City(code string) string {
 	return cities[strings.ToUpper(strings.TrimSpace(code))]
+}
+
+// zoneNames is the IANA zone of each airport in cities.
+// The status date is the calendar day in this zone. The board clock is Toronto,
+// and that date is wrong near midnight when the origin is not on Toronto time.
+var zoneNames = map[string]string{
+	"AGP": "Europe/Madrid",
+	"AMS": "Europe/Amsterdam",
+	"ANU": "America/Antigua",
+	"ARN": "Europe/Stockholm",
+	"ATH": "Europe/Athens",
+	"ATL": "America/New_York",
+	"AUA": "America/Aruba",
+	"AUS": "America/Chicago",
+	"BCN": "Europe/Madrid",
+	"BDL": "America/New_York",
+	"BGI": "America/Barbados",
+	"BHX": "Europe/London",
+	"BNA": "America/Chicago",
+	"BOS": "America/New_York",
+	"BRU": "Europe/Brussels",
+	"BUD": "Europe/Budapest",
+	"BUF": "America/New_York",
+	"BWI": "America/New_York",
+	"CDG": "Europe/Paris",
+	"CLE": "America/New_York",
+	"CLT": "America/New_York",
+	"CMH": "America/New_York",
+	"CMN": "Africa/Casablanca",
+	"CPH": "Europe/Copenhagen",
+	"CUN": "America/Cancun",
+	"CUR": "America/Curacao",
+	"CZM": "America/Cancun",
+	"DCA": "America/New_York",
+	"DEN": "America/Denver",
+	"DFW": "America/Chicago",
+	"DTW": "America/Detroit",
+	"DUB": "Europe/Dublin",
+	"EDI": "Europe/London",
+	"EWR": "America/New_York",
+	"EZE": "America/Argentina/Buenos_Aires",
+	"FCO": "Europe/Rome",
+	"FLL": "America/New_York",
+	"FRA": "Europe/Berlin",
+	"GCM": "America/Cayman",
+	"GDL": "America/Mexico_City",
+	"GIG": "America/Sao_Paulo",
+	"GLA": "Europe/London",
+	"GND": "America/Grenada",
+	"GRU": "America/Sao_Paulo",
+	"GVA": "Europe/Zurich",
+	"HAV": "America/Havana",
+	"HEL": "Europe/Helsinki",
+	"HNL": "Pacific/Honolulu",
+	"HOG": "America/Havana",
+	"IAD": "America/New_York",
+	"IAH": "America/Chicago",
+	"ICN": "Asia/Seoul",
+	"IND": "America/Indiana/Indianapolis",
+	"IST": "Europe/Istanbul",
+	"JFK": "America/New_York",
+	"KEF": "Atlantic/Reykjavik",
+	"KIN": "America/Jamaica",
+	"LAS": "America/Los_Angeles",
+	"LAX": "America/Los_Angeles",
+	"LGA": "America/New_York",
+	"LGW": "Europe/London",
+	"LHR": "Europe/London",
+	"LIM": "America/Lima",
+	"LIR": "America/Costa_Rica",
+	"LIS": "Europe/Lisbon",
+	"LRM": "America/Santo_Domingo",
+	"MAD": "Europe/Madrid",
+	"MAN": "Europe/London",
+	"MBJ": "America/Jamaica",
+	"MCI": "America/Chicago",
+	"MCO": "America/New_York",
+	"MEX": "America/Mexico_City",
+	"MIA": "America/New_York",
+	"MID": "America/Merida",
+	"MSP": "America/Chicago",
+	"MSY": "America/Chicago",
+	"MUC": "Europe/Berlin",
+	"MXP": "Europe/Rome",
+	"NAS": "America/Nassau",
+	"NCE": "Europe/Paris",
+	"NRT": "Asia/Tokyo",
+	"OGG": "Pacific/Honolulu",
+	"OPO": "Europe/Lisbon",
+	"ORD": "America/Chicago",
+	"ORY": "Europe/Paris",
+	"OSL": "Europe/Oslo",
+	"PBI": "America/New_York",
+	"PDX": "America/Los_Angeles",
+	"PHL": "America/New_York",
+	"PHX": "America/Phoenix",
+	"PIT": "America/New_York",
+	"POP": "America/Santo_Domingo",
+	"POS": "America/Port_of_Spain",
+	"PRG": "Europe/Prague",
+	"PTY": "America/Panama",
+	"PUJ": "America/Santo_Domingo",
+	"PVR": "America/Mexico_City",
+	"RAK": "Africa/Casablanca",
+	"RDU": "America/New_York",
+	"RSW": "America/New_York",
+	"SAL": "America/El_Salvador",
+	"SAN": "America/Los_Angeles",
+	"SCL": "America/Santiago",
+	"SDQ": "America/Santo_Domingo",
+	"SEA": "America/Los_Angeles",
+	"SFO": "America/Los_Angeles",
+	"SJD": "America/Mazatlan",
+	"SJO": "America/Costa_Rica",
+	"SJU": "America/Puerto_Rico",
+	"SLC": "America/Denver",
+	"STL": "America/Chicago",
+	"SXM": "America/Lower_Princes",
+	"TPA": "America/New_York",
+	"UVF": "America/St_Lucia",
+	"VCE": "Europe/Rome",
+	"VIE": "Europe/Vienna",
+	"VRA": "America/Havana",
+	"WAW": "Europe/Warsaw",
+	"YEG": "America/Edmonton",
+	"YFC": "America/Moncton",
+	"YHZ": "America/Halifax",
+	"YLW": "America/Vancouver",
+	"YOW": "America/Toronto",
+	"YQB": "America/Toronto",
+	"YQM": "America/Moncton",
+	"YQR": "America/Regina",
+	"YQT": "America/Thunder_Bay",
+	"YTZ": "America/Toronto",
+	"YUL": "America/Toronto",
+	"YVR": "America/Vancouver",
+	"YWG": "America/Winnipeg",
+	"YXE": "America/Regina",
+	"YXX": "America/Vancouver",
+	"YYC": "America/Edmonton",
+	"YYJ": "America/Vancouver",
+	"YYT": "America/St_Johns",
+	"YYZ": "America/Toronto",
+	"ZRH": "Europe/Zurich",
+}
+
+var loadedZones = sync.OnceValue(func() map[string]*time.Location {
+	out := make(map[string]*time.Location, len(zoneNames))
+	for code, name := range zoneNames {
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			continue
+		}
+		out[code] = loc
+	}
+	return out
+})
+
+// Zone returns the origin airport's time zone, for a code in the built-in map.
+func Zone(code string) (*time.Location, bool) {
+	loc, ok := loadedZones()[strings.ToUpper(strings.TrimSpace(code))]
+	return loc, ok
+}
+
+var citiesByName = sync.OnceValue(func() map[string][]string {
+	idx := make(map[string][]string, len(cities))
+	for code, name := range cities {
+		key := foldCity(name)
+		idx[key] = append(idx[key], code)
+	}
+	return idx
+})
+
+// cityByName resolves a destination city from a Gmail title.
+// A name that matches more than one airport is not unique, and the caller keeps the text.
+func cityByName(name string) (code, label string, unique bool) {
+	name = strings.TrimSpace(name)
+	codes := citiesByName()[foldCity(name)]
+	if len(codes) == 1 {
+		return codes[0], City(codes[0]), true
+	}
+	return "", name, false
+}
+
+func foldCity(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	return strings.NewReplacer(
+		"á", "a", "à", "a", "â", "a", "ä", "a", "ã", "a", "å", "a",
+		"é", "e", "è", "e", "ê", "e", "ë", "e",
+		"í", "i", "ì", "i", "î", "i", "ï", "i",
+		"ó", "o", "ò", "o", "ô", "o", "ö", "o", "õ", "o",
+		"ú", "u", "ù", "u", "û", "u", "ü", "u",
+		"ñ", "n", "ç", "c",
+		"'", "", ".", "",
+	).Replace(s)
 }

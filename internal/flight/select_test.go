@@ -84,9 +84,10 @@ func TestSelectNextTwo(t *testing.T) {
 				{Summary: "YUL-CUN 1884", Start: at(18, 0), End: at(22, 0), UID: "c"},
 				{Summary: "YUL-CUN 1884", Start: at(18, 0), End: at(22, 30), UID: "a"},
 			},
-			want:   []string{"1884", "1884"},
-			inAir:  []bool{false, false},
-			cities: []string{"Montreal", "Montreal"},
+			want:  []string{"1884", "1884"},
+			inAir: []bool{false, false},
+			// The two YUL rows are one flight, so the second card is YYZ.
+			cities: []string{"Montreal", "Toronto"},
 		},
 		{
 			name: "unknown airport keeps a blank city",
@@ -138,8 +139,8 @@ func TestSelectNextTwo(t *testing.T) {
 				}
 			}
 			if tt.name == "same designator breaks by origin then uid" {
-				if got[0].Origin != "YUL" || got[0].UID != "a" || got[1].Origin != "YUL" || got[1].UID != "c" {
-					t.Fatalf("tie break=%s/%s then %s/%s, want YUL/a then YUL/c", got[0].Origin, got[0].UID, got[1].Origin, got[1].UID)
+				if got[0].Origin != "YUL" || got[0].UID != "a" || got[1].Origin != "YYZ" || got[1].UID != "b" {
+					t.Fatalf("tie break=%s/%s then %s/%s, want YUL/a then YYZ/b", got[0].Origin, got[0].UID, got[1].Origin, got[1].UID)
 				}
 			}
 		})
