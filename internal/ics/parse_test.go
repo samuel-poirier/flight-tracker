@@ -307,6 +307,57 @@ func TestParseCalendar(t *testing.T) {
 	}
 }
 
+func TestLocationAndStartKind(t *testing.T) {
+	events, err := ics.Parse(strings.NewReader(join(
+		"BEGIN:VCALENDAR",
+		"BEGIN:VEVENT",
+		"UID:costa@example.com",
+		"SUMMARY:Flight AC 1862 from LIR to YUL",
+		"LOCATION:Daniel Oduber Quiros International Airport\\nCosta Rica",
+		"DTSTART;TZID=America/Costa_Rica:20261103T162000",
+		"DTEND;TZID=America/Costa_Rica:20261103T212000",
+		"END:VEVENT",
+		"BEGIN:VEVENT",
+		"UID:utc@example.com",
+		"SUMMARY:Flight AC 1005 from FLL to YUL",
+		"LOCATION:Fort Lauderdale FLL",
+		"DTSTART:20261104T023000Z",
+		"DTEND:20261104T063000Z",
+		"END:VEVENT",
+		"BEGIN:VEVENT",
+		"UID:float@example.com",
+		"SUMMARY:YUL-CUN 1884",
+		"DTSTART:20260115T100000",
+		"DTEND:20260115T140000",
+		"END:VEVENT",
+		"END:VCALENDAR",
+	)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 3 {
+		t.Fatalf("len=%d", len(events))
+	}
+	costa := events[0]
+	want := time.Date(2026, 11, 3, 22, 20, 0, 0, time.UTC)
+	if !costa.Start.Equal(want) || costa.StartKind != "tzid" || costa.TZID != "America/Costa_Rica" {
+		t.Fatalf("costa=%+v", costa)
+	}
+	if costa.Location != "Daniel Oduber Quiros International Airport\nCosta Rica" {
+		t.Fatalf("location=%q", costa.Location)
+	}
+	utc := events[1]
+	if utc.StartKind != "utc" || utc.TZID != "" || !utc.Start.Equal(time.Date(2026, 11, 4, 2, 30, 0, 0, time.UTC)) {
+		t.Fatalf("utc=%+v", utc)
+	}
+	if utc.Location != "Fort Lauderdale FLL" {
+		t.Fatalf("utc location=%q", utc.Location)
+	}
+	if events[2].StartKind != "floating" || events[2].TZID != "" {
+		t.Fatalf("floating=%+v", events[2])
+	}
+}
+
 func join(lines ...string) string {
 	return strings.Join(lines, "\n")
 }

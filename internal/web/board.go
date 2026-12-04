@@ -54,6 +54,9 @@ func (s *server) loadAll(r *http.Request) ([]flight.Flight, error) {
 			AllDay:      ev.AllDay,
 			Cancelled:   ev.Cancelled,
 			UID:         ev.UID,
+			Location:    ev.Location,
+			StartKind:   ev.StartKind,
+			TZID:        ev.TZID,
 		}
 	}
 	return flight.FromEvents(inputs), nil

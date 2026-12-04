@@ -17,12 +17,23 @@ const maxCalendar = 20 << 20
 type Event struct {
 	Summary     string
 	Description string
+	Location    string
 	Start       time.Time
 	End         time.Time
 	AllDay      bool
 	Cancelled   bool
 	UID         string
+	// StartKind is "floating", "utc", or "tzid". TZID is the IANA name when StartKind is "tzid".
+	// A floating time and TZID=America/Toronto are both Toronto instants, so the kind has to be stored.
+	StartKind string
+	TZID      string
 }
+
+const (
+	startFloating = "floating"
+	startUTC      = "utc"
+	startTZID     = "tzid"
+)
 
 // torontoLoc is the zone used when a date-time has neither Z nor TZID.
 // Google's secret feed usually sends UTC. A floating time is read as Toronto
@@ -117,21 +128,25 @@ func (b *building) apply(name string, params map[string]string, value string) {
 		b.ev.Description = unescape(value)
 	case "UID":
 		b.ev.UID = unescape(value)
+	case "LOCATION":
+		b.ev.Location = unescape(value)
 	case "STATUS":
 		if strings.EqualFold(strings.TrimSpace(value), "CANCELLED") {
 			b.ev.Cancelled = true
 		}
 	case "DTSTART":
-		when, allDay, err := parseWhen(params, value)
+		when, allDay, kind, tzid, err := parseWhen(params, value)
 		if err != nil {
 			b.bad = true
 			return
 		}
 		b.ev.Start = when
 		b.ev.AllDay = allDay
+		b.ev.StartKind = kind
+		b.ev.TZID = tzid
 		b.hasStart = true
 	case "DTEND":
-		when, allDay, err := parseWhen(params, value)
+		when, allDay, _, _, err := parseWhen(params, value)
 		if err != nil {
 			b.bad = true
 			return
@@ -165,39 +180,43 @@ func (b building) finish() (Event, bool) {
 	return Event{}, false
 }
 
-func parseWhen(params map[string]string, value string) (time.Time, bool, error) {
+func parseWhen(params map[string]string, value string) (time.Time, bool, string, string, error) {
 	value = strings.TrimSpace(value)
 	if strings.EqualFold(params["VALUE"], "DATE") || (len(value) == 8 && !strings.Contains(value, "T")) {
 		t, err := time.ParseInLocation("20060102", value, torontoLoc())
 		if err != nil {
-			return time.Time{}, false, err
+			return time.Time{}, false, "", "", err
 		}
-		return t, true, nil
+		return t, true, startFloating, "", nil
 	}
 	if strings.HasSuffix(strings.ToUpper(value), "Z") {
 		for _, layout := range []string{"20060102T150405Z", "20060102T1504Z"} {
 			t, err := time.Parse(layout, strings.ToUpper(value))
 			if err == nil {
-				return t, false, nil
+				return t, false, startUTC, "", nil
 			}
 		}
-		return time.Time{}, false, errors.New("unreadable date-time")
+		return time.Time{}, false, "", "", errors.New("unreadable date-time")
 	}
 	loc := torontoLoc()
-	if tzid := strings.Trim(params["TZID"], `"`); tzid != "" {
-		loaded, err := time.LoadLocation(tzid)
+	kind := startFloating
+	tzid := ""
+	if name := strings.Trim(params["TZID"], `"`); name != "" {
+		loaded, err := time.LoadLocation(name)
 		if err != nil {
-			return time.Time{}, false, err
+			return time.Time{}, false, "", "", err
 		}
 		loc = loaded
+		kind = startTZID
+		tzid = name
 	}
 	for _, layout := range []string{"20060102T150405", "20060102T1504"} {
 		t, err := time.ParseInLocation(layout, value, loc)
 		if err == nil {
-			return t, false, nil
+			return t, false, kind, tzid, nil
 		}
 	}
-	return time.Time{}, false, errors.New("unreadable date-time")
+	return time.Time{}, false, "", "", errors.New("unreadable date-time")
 }
 
 func parseDuration(raw string) (time.Duration, error) {

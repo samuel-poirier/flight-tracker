@@ -255,6 +255,27 @@
       line-height: 1.1;
     }
 
+    .qr-link {
+      display: flex;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .qr {
+      display: block;
+      width: 180px;
+      height: 180px;
+      background: #fff;
+      border-radius: 12px;
+    }
+
+    .qr-note {
+      margin: 0.9rem 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
     .empty {
       padding: 2.6rem 1.4rem;
       border: 1px dashed rgba(244, 241, 234, 0.28);
@@ -381,6 +402,11 @@
           </div>
         </dl>
         <p class="countdown" data-countdown>{{.Countdown}}</p>
+        {{if .StatusURL}}
+        <a class="qr-link" href="{{.StatusURL}}">{{.QR}}</a>
+        {{else if .QRNote}}
+        <p class="qr-note">Status link unavailable: {{.QRNote}}</p>
+        {{end}}
       </article>
       {{end}}
       {{else}}

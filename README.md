@@ -63,7 +63,11 @@ An embed link can list several calendars (`src` more than once). Their events ar
 
 ## What the board shows
 
-A flight title is the whole event summary: origin, destination, and a flight number, like `YUL-CUN 1884` or `CUN-YUL TS1885`. The parser accepts extra spaces, any letter case, `-`, `–`, `—`, or `/`, and an optional 2 or 3 letter airline prefix. Anything else is ignored, including all-day layovers.
+A flight title is one of three shapes. A route is the whole summary, like `YUL-CUN 1884` or `CUN-YUL TS1885`, with extra spaces, any letter case, `-`, `–`, `—`, or `/`, and an optional 2 or 3 letter airline prefix. A manual title looks like `Flight 1885 from LIR to YUL` or `Flight AC 1862 from LIR to YUL`. A Gmail title looks like `Flight to Montréal (1885)` or `Flight to Montréal (AC 1862)`, and the origin is the trailing airport code on the event location, such as `Liberia LIR`. A location that does not end in an airport code is ignored on a route or a manual title. Anything else is ignored, including all-day layovers.
+
+The same flight can be on the calendar twice. The board keeps one copy. The key is the flight number without leading zeros, the origin, and the departure date at the origin airport. A missing carrier, Air Canada, Jazz, and any other code are the same flight. The clock on the card is the record whose start zone matches that airport, then a record with a named time zone, then a manual title, then the earlier calendar id. When two starts differ by more than a minute, the process logs a warning and still shows the flight.
+
+Each of the next two home-board cards carries a QR code for the English Air Canada flight-status page. The link always uses `c=AC`. The card still shows the carrier written in the title, or only the number when the title had none. The code is drawn in the page as an SVG. The month and the timeline do not show it. A card that cannot build the link says why in one line.
 
 A card is shown when the flight has not landed yet. A flight that has already departed, and has not arrived, stays on the board as **In the air** and is first, because cards are ordered by departure. The countdown then runs to arrival. Before departure it runs to departure. At most two cards are shown. Two flights that leave at the same instant are ordered by flight number, then origin, destination, and calendar id. An arrival exactly at the current time has landed and drops off.
 
@@ -71,7 +75,7 @@ City names come from a small built-in list. An unknown airport code still shows,
 
 Repeating calendar rules are not expanded. Each flight should be its own timed event. Cancelled events are skipped. The fetched calendar is cached in memory. If a refresh fails, the previous events stay up and the next request tries again. The page itself reloads every minute, so "in the air" updates even while the calendar is cached.
 
-`GET /api/flights` returns the same two flights as JSON. `GET /healthz` returns `ok` when the process is up. It does not check the calendar.
+`GET /api/flights` returns the same two flights as JSON. A card with a status link includes `statusUrl`. `GET /healthz` returns `ok` when the process is up. It does not check the calendar.
 
 ## Pairings
 
