@@ -1,16 +1,19 @@
 # Local commands. The checks in CI stay in .github/workflows/pr.yml.
 # `just` with no arguments runs `build-pi`. `just --list` lists every recipe.
 
-# Cross-compile a static Linux ARMv6 binary for the original Pi Zero and Zero W.
+# Original Raspberry Pi Zero and Zero W (ARMv6, 32-bit). Also for armv7l, a 32-bit OS on a Zero 2 W.
 [default]
 build-pi:
 	mkdir -p bin
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=6 go build -o bin/flight-tracker-linux-armv6 ./cmd/flight-tracker
 
-# Cross-compile a static linux/arm64 binary for a Pi Zero 2 W on a 64-bit OS. A 32-bit OS on the Zero 2 W can use the ARMv6 binary, or an ARMv7 build (GOARM=7).
+# Raspberry Pi Zero 2 W on a 64-bit OS (linux/arm64).
 build-pi2:
 	mkdir -p bin
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o bin/flight-tracker-linux-arm64 ./cmd/flight-tracker
+
+# Original Zero / Zero W and Zero 2 W (64-bit): build both binaries.
+build-pi-all: build-pi build-pi2
 
 # Delete the binaries under bin/.
 clean:

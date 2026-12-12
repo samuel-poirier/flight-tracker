@@ -115,7 +115,16 @@ Pass `--demo` as the command to run the example: `docker run --rm -p 8080:8080 f
 
 ## Deploy to a Raspberry Pi Zero
 
-Build on the development machine, then copy the binary to the Pi. `just` with no arguments runs `build-pi`. That target is the original Raspberry Pi Zero and Zero W: 32-bit ARMv6, `GOOS=linux`, `GOARCH=arm`, `GOARM=6`, and `CGO_ENABLED=0`. The binary is static, so the Pi does not need Go. `just build-pi2` is for a Raspberry Pi Zero 2 W running a 64-bit OS (`linux/arm64`). A 32-bit OS on the Zero 2 W can use the ARMv6 binary from `just build-pi`, or an ARMv7 build (`GOOS=linux GOARCH=arm GOARM=7`).
+Build on the development machine, then copy the binary to the Pi. `just` with no arguments runs `build-pi`. That target is the original Raspberry Pi Zero and Zero W: 32-bit ARMv6, `GOOS=linux`, `GOARCH=arm`, `GOARM=6`, and `CGO_ENABLED=0`. The binary is static, so the Pi does not need Go. `just build-pi2` is for a Raspberry Pi Zero 2 W running a 64-bit OS (`linux/arm64`). `just build-pi-all` builds both.
+
+On the Pi, `cat /proc/device-tree/model` prints the board, for example `Raspberry Pi Zero W Rev 1.1` or `Raspberry Pi Zero 2 W Rev 1.0`. `uname -m` is the other check: `armv6l` means the ARMv6 build, `aarch64` means `just build-pi2`, and `armv7l` (a 32-bit OS on a Zero 2 W) means the ARMv6 build.
+
+| What you see | Command |
+| --- | --- |
+| Raspberry Pi Zero or Zero W, or `armv6l` | `just build-pi` |
+| Raspberry Pi Zero 2 W with `aarch64` | `just build-pi2` |
+| Raspberry Pi Zero 2 W with `armv7l` | `just build-pi` |
+| Not sure which model | `just build-pi-all` |
 
 HTML templates and the demo calendar are compiled into the binary, so the Pi only needs that file. A local calendar file is not inside the binary. If you set `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`, copy the `.ics` file as well and point the setting at the path on the Pi. Calendar fetches over HTTPS use the Pi's CA certificates. Raspberry Pi OS already includes the `ca-certificates` package.
 
@@ -131,7 +140,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -
 just build-pi
 ```
 
-The binary is `bin/flight-tracker-linux-armv6`. For the Zero 2 W on a 64-bit OS, `just build-pi2` writes `bin/flight-tracker-linux-arm64`. `just clean` deletes `bin/`.
+The binary is `bin/flight-tracker-linux-armv6`. For the Zero 2 W on a 64-bit OS, `just build-pi2` writes `bin/flight-tracker-linux-arm64`. `just build-pi-all` writes both. `just clean` deletes `bin/`.
 
 Copy the binary, mark it executable, and run it. `pi@raspberrypi.local` below is a placeholder, not a real host:
 
