@@ -113,6 +113,50 @@ docker run --rm -p 8080:8080 --env-file .env flight-tracker
 
 Pass `--demo` as the command to run the example: `docker run --rm -p 8080:8080 flight-tracker --demo`.
 
+## Deploy to a Raspberry Pi Zero
+
+Build on the development machine, then copy the binary to the Pi. `just` with no arguments runs `build-pi`. That target is the original Raspberry Pi Zero and Zero W: 32-bit ARMv6, `GOOS=linux`, `GOARCH=arm`, `GOARM=6`, and `CGO_ENABLED=0`. The binary is static, so the Pi does not need Go. `just build-pi2` is for a Raspberry Pi Zero 2 W running a 64-bit OS (`linux/arm64`). A 32-bit OS on the Zero 2 W can use the ARMv6 binary from `just build-pi`, or an ARMv7 build (`GOOS=linux GOARCH=arm GOARM=7`).
+
+HTML templates and the demo calendar are compiled into the binary, so the Pi only needs that file. A local calendar file is not inside the binary. If you set `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`, copy the `.ics` file as well and point the setting at the path on the Pi. Calendar fetches over HTTPS use the Pi's CA certificates. Raspberry Pi OS already includes the `ca-certificates` package.
+
+The development machine needs Go 1.27, the version in `go.mod`, and [just](https://github.com/casey/just):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to ~/.local/bin
+```
+
+`~/.local/bin` must be on `PATH`. Then:
+
+```bash
+just build-pi
+```
+
+The binary is `bin/flight-tracker-linux-armv6`. For the Zero 2 W on a 64-bit OS, `just build-pi2` writes `bin/flight-tracker-linux-arm64`. `just clean` deletes `bin/`.
+
+Copy the binary, mark it executable, and run it. `pi@raspberrypi.local` below is a placeholder, not a real host:
+
+```bash
+scp bin/flight-tracker-linux-armv6 pi@raspberrypi.local:flight-tracker
+ssh pi@raspberrypi.local chmod +x flight-tracker
+```
+
+On the Pi, the flags and environment variables in [Configuration](#configuration) are unchanged. One source is required. The listen address is still `FLIGHT_TRACKER_ADDR` or `--addr`, default `:8080`, which is every interface.
+
+```bash
+export FLIGHT_TRACKER_ICS_URL='<the secret address>'
+./flight-tracker
+```
+
+To check the board before a calendar is configured:
+
+```bash
+./flight-tracker --demo
+```
+
+From another computer on the same private network, open `http://raspberrypi.local:8080`. The page has no login. It shows a personal schedule, so keep the port on a private network.
+
+For `just build-pi2`, copy `bin/flight-tracker-linux-arm64` the same way.
+
 ## Develop
 
 [just](https://github.com/casey/just) runs the local commands:
@@ -123,7 +167,7 @@ just verify
 just fix
 ```
 
-`just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
+`just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
 
 CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown lint, spell check, and link check. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), and [lychee](https://github.com/lycheeverse/lychee).
 
