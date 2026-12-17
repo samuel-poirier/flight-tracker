@@ -9,4 +9,9 @@ if [ -f "${envfile}" ]; then
   . "${envfile}"
   set +a
 fi
+# One CSS pixel per panel pixel. A scale of 2 would make the 1024x600 layout
+# think the panel is half as wide. The env file can still override these.
+: "${GDK_SCALE:=1}"
+: "${GDK_DPI_SCALE:=1}"
+export GDK_SCALE GDK_DPI_SCALE
 exec /usr/local/bin/flight-tracker-desktop "$@"

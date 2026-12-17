@@ -31,8 +31,8 @@ The iCal URL is a secret. It is never printed.
 
 // AppOptions is the Wails window. Assets is nil so every request is served by
 // the board handler inside the process, on the wails:// scheme.
-// 1024 by 600 is the panel size the layout is fitted to. Fullscreen still
-// fills a larger display.
+// 1024 by 600 is the panel. The page scrolls inside the webview; the window
+// does not set --wails-draggable, so a touch scrolls instead of dragging.
 func AppOptions(handler http.Handler) *options.App {
 	return &options.App{
 		Title:            "Flight tracker",
@@ -47,7 +47,8 @@ func AppOptions(handler http.Handler) *options.App {
 			Handler: handler,
 		},
 		Linux: &linux.Options{
-			ProgramName: "flight-tracker-desktop",
+			ProgramName:      "flight-tracker-desktop",
+			WebviewGpuPolicy: linux.WebviewGpuPolicyOnDemand,
 		},
 	}
 }

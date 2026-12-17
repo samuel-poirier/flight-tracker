@@ -82,7 +82,14 @@ func TestBoardAndAPI(t *testing.T) {
 		"5h", "4h 30m",
 		"Lands in 3h", "Departs in 21h 30m",
 		`name="viewport"`,
-		"min-width: 900px",
+		"font-size: var(--text-key)",
+		"font-size: var(--text-body)",
+		"font-size: var(--text-floor)",
+		"touch-action: pan-y",
+		"min-height: 48px",
+		"--text-key: 48px",
+		"--text-body: 24px",
+		"--text-floor: 20px",
 		`http-equiv="refresh"`,
 		"setInterval",
 		"noindex",
@@ -91,7 +98,7 @@ func TestBoardAndAPI(t *testing.T) {
 			t.Errorf("page missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover", "FLL", "Caroline", secret} {
+	for _, absent := range []string{"Dentist", "Layover", "FLL", "Caroline", secret, "max-height: 640px", "--wails-draggable"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("page should not contain %q", absent)
 		}
@@ -280,7 +287,10 @@ func TestPairingViews(t *testing.T) {
 		"Times in Toronto. Pairings start and end at home (YUL).",
 		"December 2026",
 		"5 pairings from home",
-		"min-height: 44px",
+		"min-height: 48px",
+		"font-size: var(--text-key)",
+		"touch-action: pan-y",
+		"--text-floor: 20px",
 		"gc-2-3",
 		"gc-6-7",
 		"gc-4-8",
@@ -301,7 +311,7 @@ func TestPairingViews(t *testing.T) {
 			t.Errorf("calendar missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`, "is-with-sheet", "nth-child(n+4)"} {
+	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`, "is-with-sheet", "nth-child(n+4)", "max-height: 640px", "--wails-draggable"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("calendar should not contain %q", absent)
 		}

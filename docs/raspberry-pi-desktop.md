@@ -35,9 +35,33 @@ These are **unsupported**:
 
 ## Screen
 
-1024 by 600 is a supported size, and CI tests it. That is the mode a small HDMI panel reports (`1024x600` in `xrandr`). The window opens at that size, full screen and frameless, so on that panel it covers the whole display, including the strip a desktop panel would otherwise use. A larger screen still gets a full-screen window. Above 640 pixels of height the type stays at the larger size.
+1024 by 600 is the panel size, about 410 by 260 mm. CI tests that size. The window opens at 1024 by 600, full screen and frameless, so on that panel it covers the whole display, including the strip a desktop panel would otherwise use. A larger screen still gets a full-screen window.
 
-`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. Both run the same measurement. It fails if a page scrolls or draws outside that rectangle, if a pairing bar covers a day number, or if a week row is hidden while a pairing sheet is open. The desktop binary reports the WebKit measurement when `FLIGHT_TRACKER_FIT_PROBE=1`. The check has not been run on the physical panel.
+The type is set for reading across the room, in CSS pixels:
+
+- `--text-floor: 20px` is the smallest visible text. Labels, footers, and badges use it.
+- `--text-body: 24px` is body and secondary text.
+- `--text-key: 48px` is the airport codes, times, countdowns, and flight numbers.
+
+Nothing in the short-screen layout shrinks that type to squeeze a page into 600 pixels of height. A page may be taller than the panel. One finger scrolls it vertically. The status QR is 220 CSS pixels, about 88 mm on this panel, so it can be scanned from in front of the screen.
+
+Touch is the way to move around. The page has one vertical scroller (`touch-action: pan-y` on `html` and `body`), `overscroll-behavior: contain`, and `user-select: none`. Controls are at least 48 by 48 CSS pixels: the nav pills, the month arrows, the pairing bars, the sheet close control, and the timeline rows. A horizontal swipe on the month grid still changes the month. There is no control that works only on hover or with the mouse wheel. The scrollbar is hidden; scrolling still works.
+
+The frameless window does not use `--wails-draggable`, so a touch does not drag the window. Wails only starts a window drag when an element sets that property to `drag`, and the board never does. The production build leaves the WebKit context menu off. That does not block scrolling. GPU policy stays on demand (`WebviewGpuPolicyOnDemand`).
+
+On the Pi, keep one CSS pixel equal to one panel pixel. The session script sets `GDK_SCALE=1` and `GDK_DPI_SCALE=1` unless `~/.config/flight-tracker/env` already set them. If a finger lands on the wrong part of the screen, map the touch device to the panel in the compositor. For labwc, in `~/.config/labwc/rc.xml`:
+
+```xml
+<libinput>
+  <device>
+    <mapToOutput>HDMI-A-1</mapToOutput>
+  </device>
+</libinput>
+```
+
+Use the output name `xrandr` prints. A rotated panel needs the same rotation on the touch device. This check has not been run on the physical panel, and it has not been run with a finger on Pi hardware.
+
+`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. Both run the same measurement. It fails on horizontal overflow, an element clipped on the left or right, visible text under 20px, an interactive box under 48 by 48, a pairing bar covering a day number, or content the scroller cannot reach. Vertical overflow is allowed. Chrome also sends a synthetic touch swipe and checks that `scrollTop` moves. The desktop binary reports the WebKit measurement when `FLIGHT_TRACKER_FIT_PROBE=1`, including a second report after it scrolls to the bottom. WebKitGTK does not expose Chrome's touch-input command to the page, so the window check scrolls in script and Chrome is the one that injects the touch points.
 
 ```bash
 bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600
