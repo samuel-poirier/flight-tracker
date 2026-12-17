@@ -99,20 +99,20 @@
     .day.tint-4 { background: rgba(196, 179, 224, 0.10); }
     .bars {
       position: relative;
-      display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 48px;
-      align-content: start; gap: 8px; margin: 0 0 8px; padding: 0 4px;
+      display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: minmax(48px, auto);
+      align-content: start; align-items: stretch; gap: 8px; margin: 0 0 8px; padding: 0 4px;
     }
     .bar {
-      display: flex; align-items: center; gap: 8px; min-height: 48px; height: 48px; margin: 0 2px; padding: 0 12px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; height: auto; margin: 0 2px; padding: 8px 12px;
       border-radius: 999px; color: #10151c; font-size: var(--text-body); font-weight: 700; text-decoration: none;
-      white-space: nowrap; overflow: hidden; background: var(--accent, var(--gold));
+      background: var(--accent, var(--gold));
     }
     .lane-0 { grid-row: 1; }
     .lane-1 { grid-row: 2; }
     .lane-2 { grid-row: 3; }
     .lane-3 { grid-row: 4; }
     .lane-4 { grid-row: 5; }
-    .bar .route { overflow: hidden; text-overflow: ellipsis; }
+    .bar .route { white-space: normal; overflow-wrap: anywhere; }
     .bar.is-selected { box-shadow: 0 0 0 2px #f4f1ea, 0 0 0 4px var(--accent, #f4f1ea); }
     .bar .pill { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: rgba(16, 21, 28, 0.22); font-size: var(--text-floor); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
     .accent-0 { --accent: var(--stone); }
@@ -141,7 +141,7 @@
     .sheet-meta, .p-when { margin: 6px 0 0; color: var(--muted); font-size: var(--text-body); overflow-wrap: anywhere; }
     .close { background: transparent; font-size: 32px; line-height: 1; }
     .legs { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: 12px 0 0 8px; }
-    .mini { position: relative; flex: 1 1 0; min-width: 0; padding: 8px 10px 8px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(16, 21, 28, 0.35); overflow: hidden; }
+    .mini { position: relative; flex: 0 0 auto; align-self: stretch; min-width: 0; min-height: min-content; padding: 12px 14px 12px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(16, 21, 28, 0.35); overflow: hidden; }
     .mini::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--gold); }
     .mini.is-delayed::before { background: var(--warn); }
     .mini-route { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 0; }

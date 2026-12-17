@@ -288,6 +288,7 @@ func TestPairingViews(t *testing.T) {
 		"December 2026",
 		"5 pairings from home",
 		"min-height: 48px",
+		"flex: 0 0 auto",
 		"font-size: var(--text-key)",
 		"touch-action: pan-y",
 		"--text-floor: 20px",

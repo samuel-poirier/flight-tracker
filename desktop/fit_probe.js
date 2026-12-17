@@ -88,6 +88,27 @@ function fitProbe(vw, vh) {
       if (size < 19.5) {
         bad.push({ kind: "type", fontSize: Math.round(size * 10) / 10, text: text.slice(0, 40) });
       }
+      if (rect.height < 8) {
+        bad.push({ kind: "text-flat", text: text.slice(0, 40), height: Math.round(rect.height) });
+      }
+    }
+    if (el !== scroller && el !== document.documentElement && el !== document.body) {
+      const clipsY = style.overflowY === "hidden" || style.overflowY === "clip";
+      const clipsX = style.overflowX === "hidden" || style.overflowX === "clip";
+      const scrolling = style.overflowY === "auto" || style.overflowY === "scroll" ||
+        style.overflowX === "auto" || style.overflowX === "scroll";
+      if (!scrolling && (clipsX || clipsY) &&
+          ((clipsY && el.scrollHeight > el.clientHeight + 2) || (clipsX && el.scrollWidth > el.clientWidth + 2))) {
+        bad.push({
+          kind: "clip",
+          tag: tag,
+          className: String(el.className).slice(0, 80),
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight
+        });
+      }
     }
     if (el.matches("a, button, input, select, textarea, summary, [role='button']") &&
         (rect.width < 47.5 || rect.height < 47.5)) {
