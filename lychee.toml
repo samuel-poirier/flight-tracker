@@ -6,3 +6,7 @@ exclude_path = [
   "(^|/)\\.claude(/|$)",
   "(^|/)\\.cursor/skills(/|$)",
 ]
+# The forum blocks the link checker. The desktop doc cites this thread on purpose.
+exclude = [
+  "^https://forums\\.raspberrypi\\.com/viewtopic\\.php\\?t=373517",
+]

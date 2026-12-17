@@ -2,7 +2,7 @@
 
 A board for the next two flights, plus the pairings those flights belong to. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown. The month and the timeline group the same flights into trips that leave home and come back. The heading is the configured name.
 
-Times on the page are America/Toronto. The page refreshes every minute. There are no third-party dependencies.
+Times on the page are America/Toronto. The page refreshes every minute. The headless server has no third-party dependencies. The full-screen desktop window is a separate module and uses [Wails v2](https://github.com/wailsapp/wails/tree/v2.17.3). See [Desktop on a Raspberry Pi](docs/raspberry-pi-desktop.md).
 
 ## Demo
 
@@ -166,6 +166,8 @@ From another computer on the same private network, open `http://raspberrypi.loca
 
 For `just build-pi2`, copy `bin/flight-tracker-linux-arm64` the same way.
 
+That headless binary is also the fallback when a full-screen window does not fit on the Pi. The window itself, which does not listen on a port, is documented in [Desktop on a Raspberry Pi](docs/raspberry-pi-desktop.md).
+
 ## Develop
 
 [just](https://github.com/casey/just) runs the local commands:
@@ -176,7 +178,7 @@ just verify
 just fix
 ```
 
-`just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
+`just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just build-desktop` builds the native desktop window. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race` (including the desktop module), and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
 
 CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown lint, spell check, and link check. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), and [lychee](https://github.com/lycheeverse/lychee).
 
