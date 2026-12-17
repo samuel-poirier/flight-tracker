@@ -42,6 +42,10 @@ dev-desktop: build-desktop
 check-desktop: build-desktop
 	bash scripts/check_desktop_listen.sh bin/flight-tracker-desktop
 
+# Fail if any view overflows a 1024x600 panel. Needs Chrome, Xvfb, xwd, and ImageMagick.
+check-fit:
+	bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600
+
 # Pi Zero / Zero W desktop binary. A privileged container builds it in a Raspbian trixie armhf rootfs.
 build-desktop-pi:
 	bash packaging/desktop/docker-run.sh armhf build-in-container.sh
