@@ -285,6 +285,8 @@ func TestPairingViews(t *testing.T) {
 		"gc-6-7",
 		"gc-4-8",
 		"gc-3-5",
+		"lane-0",
+		`class="days"`,
 		"data-today",
 		"Previous month",
 		"Next month",
@@ -299,7 +301,7 @@ func TestPairingViews(t *testing.T) {
 			t.Errorf("calendar missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`} {
+	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`, "is-with-sheet", "nth-child(n+4)"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("calendar should not contain %q", absent)
 		}

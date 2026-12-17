@@ -71,7 +71,6 @@ type boardPage struct {
 	Next      string
 	MonthHref string
 	Weeks     []weekView
-	HideTail  bool
 	Sheet     *sheetView
 	Rows      []rowView
 	Earlier   *crumbView
@@ -212,6 +211,7 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 			}
 		}
 		var bars []barView
+		var spans []barSpan
 		for _, seg := range segs {
 			if seg.Week != wi {
 				continue
@@ -233,7 +233,9 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 				bar.Pill = pill(group.State(now))
 			}
 			bars = append(bars, bar)
+			spans = append(spans, barSpan{col: seg.Col, end: seg.End})
 		}
+		placeBars(bars, spans)
 		page.Weeks[wi] = weekView{Days: days, Bars: bars}
 	}
 	fromHome := 0
@@ -269,15 +271,43 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 			Close:       monthHref(cur),
 			Legs:        legViews(home, now, group),
 		}
-		weekOf := 0
-		for _, seg := range segs {
-			if seg.Pairing == sel && seg.First {
-				weekOf = seg.Week
-			}
-		}
-		page.HideTail = len(weeks) >= 5 && weekOf <= 2
 	}
 	return page
+}
+
+// barSpan is one pairing bar's columns in a week, inclusive of col and exclusive of end.
+type barSpan struct {
+	col int
+	end int
+}
+
+// placeBars stacks bars that share a column onto later lanes so they do not cover each other.
+func placeBars(bars []barView, spans []barSpan) {
+	var lanes [][]barSpan
+	for i := range bars {
+		lane := 0
+		for {
+			if lane == len(lanes) {
+				lanes = append(lanes, nil)
+				break
+			}
+			if !spanHits(lanes[lane], spans[i]) {
+				break
+			}
+			lane++
+		}
+		lanes[lane] = append(lanes[lane], spans[i])
+		bars[i].Class += fmt.Sprintf(" lane-%d", lane)
+	}
+}
+
+func spanHits(lane []barSpan, span barSpan) bool {
+	for _, item := range lane {
+		if span.col < item.end && item.col < span.end {
+			return true
+		}
+	}
+	return false
 }
 
 func timelinePage(name, home string, now time.Time, flights []flight.Flight, selected string, loadErr error) boardPage {
