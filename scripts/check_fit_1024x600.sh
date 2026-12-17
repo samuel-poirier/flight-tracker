@@ -152,12 +152,8 @@ capture_wails() {
     cat "${log}" >&2
     exit 1
   fi
-  # The error view waits on a refused connection. Other views paint with the probe.
-  if [[ "${name}" == "wails-next-error.png" ]]; then
-    sleep 1.5
-  else
-    sleep 0.3
-  fi
+  # Screenshot the top before the probe scrolls to the bottom.
+  sleep 0.3
   xwd -display "${display}" -root -silent | convert xwd:- "${out}/${name}"
   local size
   size=$(identify -format "%wx%h" "${out}/${name}")
@@ -165,30 +161,86 @@ capture_wails() {
     echo "${name} is ${size}, want 1024x600" >&2
     exit 1
   fi
-  python3 - "${log}" "${name}" <<'PY'
+  local need
+  need=$(python3 - "${log}" top "${name}" <<'PY'
 import json, pathlib, sys
-log, name = sys.argv[1:]
+log, tag, name = sys.argv[1:]
 text = pathlib.Path(log).read_text(errors="replace")
-lines = [ln for ln in text.splitlines() if "fit-probe " in ln]
-if not lines:
-    print(f"{name} webview sent no measurement", file=sys.stderr)
-    sys.exit(1)
-raw = lines[-1].split("fit-probe ", 1)[1].strip()
-try:
-    report = json.loads(raw)
-except json.JSONDecodeError as err:
-    print(f"{name} webview measurement is not JSON: {err}", file=sys.stderr)
+report = None
+for line in text.splitlines():
+    if "fit-probe " not in line:
+        continue
+    raw = line.split("fit-probe ", 1)[1].strip()
+    try:
+        item = json.loads(raw)
+    except json.JSONDecodeError:
+        continue
+    if item.get("tag", "top") == tag:
+        report = item
+if report is None:
+    print(f"{name} webview sent no {tag} measurement", file=sys.stderr)
     sys.exit(1)
 bad = report.get("bad") or []
 width = report.get("scrollWidth", 0)
-height = report.get("scrollHeight", 0)
-if bad or width > 1024 or height > 600:
-    print(f"{name} webview overflows {width}x{height}", file=sys.stderr)
+if bad or width > 1024:
+    print(f"{name} webview fails {width}x{report.get('scrollHeight')}", file=sys.stderr)
     for problem in bad[:12]:
         print(" ", json.dumps(problem, separators=(",", ":")), file=sys.stderr)
     sys.exit(1)
-print(f"{name} webview fits {width}x{height}")
+print(f"{name} webview readable {width}x{report.get('scrollHeight')}", file=sys.stderr)
+client = report.get("clientHeight") or 600
+if tag == "top" and report.get("scrollHeight", 0) > client + 1:
+    print("bottom")
+else:
+    print("done")
 PY
+)
+  if [[ "${need}" == "bottom" ]]; then
+    for _ in $(seq 1 40); do
+      if grep -q '"tag":"bottom"' "${log}"; then
+        break
+      fi
+      sleep 0.25
+    done
+    if ! grep -q '"tag":"bottom"' "${log}"; then
+      echo "${name} webview did not report the scrolled page" >&2
+      exit 1
+    fi
+    local bottom="${name%.png}-bottom.png"
+    xwd -display "${display}" -root -silent | convert xwd:- "${out}/${bottom}"
+    size=$(identify -format "%wx%h" "${out}/${bottom}")
+    if [[ "${size}" != "1024x600" ]]; then
+      echo "${bottom} is ${size}, want 1024x600" >&2
+      exit 1
+    fi
+    python3 - "${log}" bottom "${bottom}" <<'PY'
+import json, pathlib, sys
+log, tag, name = sys.argv[1:]
+text = pathlib.Path(log).read_text(errors="replace")
+report = None
+for line in text.splitlines():
+    if "fit-probe " not in line:
+        continue
+    raw = line.split("fit-probe ", 1)[1].strip()
+    try:
+        item = json.loads(raw)
+    except json.JSONDecodeError:
+        continue
+    if item.get("tag") == tag:
+        report = item
+if report is None:
+    print(f"{name} webview sent no {tag} measurement", file=sys.stderr)
+    sys.exit(1)
+bad = report.get("bad") or []
+width = report.get("scrollWidth", 0)
+if bad or width > 1024:
+    print(f"{name} webview fails {width}x{report.get('scrollHeight')}", file=sys.stderr)
+    for problem in bad[:12]:
+        print(" ", json.dumps(problem, separators=(",", ":")), file=sys.stderr)
+    sys.exit(1)
+print(f"{name} webview readable {width}x{report.get('scrollHeight')}")
+PY
+  fi
   kill "${app}" 2>/dev/null || true
   wait "${app}" 2>/dev/null || true
   kill "${xvfb}" 2>/dev/null || true
@@ -210,5 +262,11 @@ capture_wails wails-timeline-empty.png "/timeline" --ics-file "${work}/empty.ics
 capture_wails wails-calendar-worst.png "/calendar" --name "Long Range Desk" --ics-file "${work}/worst.ics"
 capture_wails wails-calendar-worst-sheet.png "/calendar?pairing=fit-three-a@example.com" --name "Long Range Desk" --ics-file "${work}/worst.ics"
 capture_wails wails-timeline-worst.png "/timeline" --name "Long Range Desk" --ics-file "${work}/worst.ics"
+
+mapfile -t wails_frames < <(find "${out}" -name 'wails-*.png' ! -name 'wails-contact.png' | sort)
+if [[ ${#wails_frames[@]} -gt 0 ]]; then
+  montage -background '#10151c' -fill '#f4f1ea' -font DejaVu-Sans -pointsize 14 -label '%t' \
+    "${wails_frames[@]}" -tile 4x -geometry 256x150+8+28 "${out}/wails-contact.png"
+fi
 
 echo "1024x600 fit check passed"

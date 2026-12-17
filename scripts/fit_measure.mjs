@@ -1,5 +1,6 @@
 // Measure each page in a 1024x600 viewport and write a PNG.
-// Exits 1 when a view scrolls or draws outside that rectangle.
+// Vertical scrolling is allowed. The check fails on horizontal overflow,
+// type under 20px, a hit target under 48px, or a bar covering a day number.
 
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
@@ -71,6 +72,50 @@ function connect(url) {
   });
 }
 
+async function evaluate(client) {
+  const measured = await client.send("Runtime.evaluate", {
+    expression: measure,
+    returnByValue: true,
+  });
+  return measured.result.result.value;
+}
+
+async function writeShot(client, file) {
+  const shot = await client.send("Page.captureScreenshot", { format: "png" });
+  await writeFile(file, Buffer.from(shot.result.data, "base64"));
+}
+
+async function scrollTop(client) {
+  const reply = await client.send("Runtime.evaluate", {
+    expression: "fitScroller().scrollTop",
+    returnByValue: true,
+  });
+  return reply.result.result.value || 0;
+}
+
+async function swipeUp(client) {
+  const before = await scrollTop(client);
+  const x = Math.round(WIDTH / 2);
+  const y0 = 460;
+  const y1 = 140;
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y: y0, id: 1 }],
+  });
+  for (let step = 1; step <= 8; step++) {
+    const y = Math.round(y0 + (y1 - y0) * (step / 8));
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y, id: 1 }],
+    });
+    await sleep(20);
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await sleep(250);
+  const after = await scrollTop(client);
+  return after > before + 1;
+}
+
 async function ready(send) {
   for (let i = 0; i < 80; i++) {
     const reply = await send("Runtime.evaluate", {
@@ -104,26 +149,40 @@ async function main() {
       deviceScaleFactor: 1,
       mobile: false,
     });
+    await client.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
     for (const item of pages) {
       await client.send("Page.navigate", { url: item.url });
       await ready(client.send.bind(client));
       await sleep(item.waitMs || 400);
-      const measured = await client.send("Runtime.evaluate", {
-        expression: measure,
+      await client.send("Runtime.evaluate", {
+        expression: "document.scrollingElement.scrollTop = 0; if (document.body) document.body.scrollTop = 0;",
         returnByValue: true,
       });
-      const value = measured.result.result.value;
-      const shot = await client.send("Page.captureScreenshot", { format: "png" });
-      const file = join(outDir, item.name);
-      await writeFile(file, Buffer.from(shot.result.data, "base64"));
-      const problems = value.bad || [];
+      const value = await evaluate(client);
+      await writeShot(client, join(outDir, item.name));
+      const problems = [...(value.bad || [])];
+      const taller = value.scrollHeight > value.clientHeight + 1;
+      if (taller) {
+        const moved = await swipeUp(client);
+        if (!moved) problems.push({ kind: "touch-scroll" });
+        await client.send("Runtime.evaluate", {
+          expression: "fitScroller().scrollTop = fitScroller().scrollHeight;",
+          returnByValue: true,
+        });
+        await sleep(150);
+        const bottom = await evaluate(client);
+        problems.push(...(bottom.bad || []));
+        const bottomName = item.name.replace(/\.png$/, "-bottom.png");
+        await writeShot(client, join(outDir, bottomName));
+        console.log(`${bottomName} scrolled ${bottom.scrollWidth}x${bottom.scrollHeight}`);
+      }
       const capped = problems.slice(0, 12);
       if (capped.length) {
         failed = true;
-        console.error(`${item.name} overflows 1024x600 (${value.scrollWidth}x${value.scrollHeight})`);
+        console.error(`${item.name} fails the 1024x600 check (${value.scrollWidth}x${value.scrollHeight})`);
         for (const problem of capped) console.error(`  ${JSON.stringify(problem)}`);
       } else {
-        console.log(`${item.name} fits ${value.scrollWidth}x${value.scrollHeight} ${value.title}`);
+        console.log(`${item.name} readable ${value.scrollWidth}x${value.scrollHeight} ${value.title}`);
       }
     }
     client.ws.close();

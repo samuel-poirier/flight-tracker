@@ -1,42 +1,107 @@
+function fitScroller() {
+  const body = document.body;
+  if (body && body.scrollHeight > body.clientHeight + 1) return body;
+  return document.scrollingElement || document.documentElement;
+}
+
 function fitProbe(vw, vh) {
-  const doc = document.documentElement;
   const bad = [];
-  if (doc.scrollWidth > vw || doc.scrollHeight > vh) {
+  const scroller = fitScroller();
+  const scrollWidth = Math.max(scroller.scrollWidth, document.documentElement.scrollWidth);
+  const scrollHeight = Math.max(scroller.scrollHeight, document.documentElement.scrollHeight);
+  if (scrollWidth > vw + 1) {
     bad.push({
-      kind: "document",
-      scrollWidth: doc.scrollWidth,
-      scrollHeight: doc.scrollHeight,
-      clientWidth: doc.clientWidth,
-      clientHeight: doc.clientHeight
+      kind: "horizontal",
+      scrollWidth: scrollWidth,
+      clientWidth: scroller.clientWidth
     });
   }
-  const nodes = document.querySelectorAll("body *");
-  for (const el of nodes) {
-    if (el.closest(".sr-only")) continue;
-    const style = getComputedStyle(el);
-    if (style.display === "none" || style.visibility === "hidden") continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) continue;
-    const box = rect.left < -1 || rect.top < -1 || rect.right > vw + 1 || rect.bottom > vh + 1;
-    const scrolls = (style.overflowY === "auto" || style.overflowY === "scroll" ||
-        style.overflowX === "auto" || style.overflowX === "scroll") &&
-      (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
-    if (box || scrolls) {
-      bad.push({
-        kind: box ? "box" : "scroll",
-        tag: el.tagName,
-        className: String(el.className).slice(0, 80),
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        right: Math.round(rect.right),
-        bottom: Math.round(rect.bottom)
-      });
-      if (bad.length > 8) break;
-    }
+  const touch = getComputedStyle(scroller).touchAction;
+  if (touch !== "pan-y") {
+    bad.push({ kind: "touch-action", value: touch, tag: scroller.tagName });
   }
+
   function hits(a, b) {
     return a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
   }
+  function ownText(el) {
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3 && node.textContent.trim()) return node.textContent.trim();
+    }
+    return "";
+  }
+  function pageTop(el) {
+    let y = 0;
+    let node = el;
+    for (let i = 0; node && i < 40; i++) {
+      y += node.offsetTop || 0;
+      node = node.offsetParent;
+    }
+    return y;
+  }
+  function blocked(el) {
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden" || el.offsetHeight < 8) return "hidden";
+    const top = pageTop(el);
+    const bottom = top + el.offsetHeight;
+    let node = el.parentElement;
+    while (node) {
+      if (node === scroller) break;
+      const oy = getComputedStyle(node).overflowY;
+      if (oy === "hidden" || oy === "clip") {
+        const boxTop = pageTop(node);
+        const boxBottom = boxTop + node.clientHeight;
+        if (bottom <= boxTop + 1 || top >= boxBottom - 1) return "clipped";
+      }
+      node = node.parentElement;
+    }
+    if (bottom > scroller.scrollHeight + 2) return "outside";
+    return "";
+  }
+
+  const nodes = document.querySelectorAll("body *");
+  for (const el of nodes) {
+    if (el.closest(".sr-only")) continue;
+    const tag = el.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE") continue;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width >= 1 && rect.height >= 1 && (rect.left < -1 || rect.right > vw + 1)) {
+      bad.push({
+        kind: "horizontal-clip",
+        tag: tag,
+        className: String(el.className).slice(0, 80),
+        left: Math.round(rect.left),
+        right: Math.round(rect.right)
+      });
+    }
+    const scrollsY = (style.overflowY === "auto" || style.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 1;
+    const scrollsX = (style.overflowX === "auto" || style.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 1;
+    const nested = el !== scroller && el !== document.documentElement && el !== document.body && (scrollsY || scrollsX);
+    if (nested) {
+      bad.push({ kind: "nested-scroll", tag: tag, className: String(el.className).slice(0, 80) });
+    }
+    const text = ownText(el);
+    if (text) {
+      const size = parseFloat(style.fontSize);
+      if (size < 19.5) {
+        bad.push({ kind: "type", fontSize: Math.round(size * 10) / 10, text: text.slice(0, 40) });
+      }
+    }
+    if (el.matches("a, button, input, select, textarea, summary, [role='button']") &&
+        (rect.width < 47.5 || rect.height < 47.5)) {
+      bad.push({
+        kind: "hit",
+        tag: tag,
+        className: String(el.className).slice(0, 80),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      });
+    }
+    if (bad.length > 24) break;
+  }
+
   const bars = [...document.querySelectorAll(".bar")];
   for (const num of document.querySelectorAll(".num")) {
     const nr = num.getBoundingClientRect();
@@ -53,30 +118,21 @@ function fitProbe(vw, vh) {
     for (let i = 0; i < row.length; i++) {
       const a = row[i].getBoundingClientRect();
       for (let j = i + 1; j < row.length; j++) {
-        if (hits(a, row[j].getBoundingClientRect())) {
-          bad.push({ kind: "bar-bar" });
-        }
+        if (hits(a, row[j].getBoundingClientRect())) bad.push({ kind: "bar-bar" });
       }
     }
   }
-  if (document.querySelector(".sheet")) {
-    for (const week of document.querySelectorAll(".week")) {
-      const style = getComputedStyle(week);
-      const rect = week.getBoundingClientRect();
-      if (style.display === "none" || style.visibility === "hidden" || rect.height < 8 || rect.top < -1 || rect.bottom > vh + 1) {
-        bad.push({
-          kind: "week-hidden",
-          height: Math.round(rect.height),
-          top: Math.round(rect.top),
-          bottom: Math.round(rect.bottom)
-        });
-      }
+  for (const el of document.querySelectorAll(".week, .sheet, footer, .card, .pairing, .empty")) {
+    const why = blocked(el);
+    if (why) {
+      bad.push({ kind: "unreachable", why: why, className: String(el.className).slice(0, 40) });
     }
   }
   return {
     title: document.title,
-    scrollWidth: doc.scrollWidth,
-    scrollHeight: doc.scrollHeight,
+    scrollWidth: scrollWidth,
+    scrollHeight: scrollHeight,
+    clientHeight: scroller.clientHeight,
     bad: bad.slice(0, 16)
   };
 }

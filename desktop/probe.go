@@ -15,21 +15,36 @@ var fitProbeSource string
 // fitProbeSend posts the measurement, then falls back to a GET the asset
 // server always forwards. Wails only promises GET for the page itself.
 const fitProbeSend = `(function () {
-  function send() {
-    var report;
-    try {
-      report = JSON.stringify(fitProbe(1024, 600));
-    } catch (err) {
-      report = JSON.stringify({bad: [{kind: "probe", error: String(err)}]});
-    }
+  function post(report) {
     fetch("/__fit", {method: "POST", body: report}).then(function (res) {
       if (!res.ok) throw new Error("status");
     }).catch(function () {
       fetch("/__fit?report=" + encodeURIComponent(report)).catch(function () {});
     });
   }
-  if (document.readyState === "complete") setTimeout(send, 200);
-  else window.addEventListener("load", function () { setTimeout(send, 200); });
+  function send(tag) {
+    var report;
+    try {
+      report = fitProbe(1024, 600);
+      report.tag = tag;
+      report = JSON.stringify(report);
+    } catch (err) {
+      report = JSON.stringify({tag: tag, bad: [{kind: "probe", error: String(err)}]});
+    }
+    post(report);
+  }
+  function run() {
+    send("top");
+    var scroller = fitScroller();
+    if (scroller.scrollHeight > scroller.clientHeight + 1) {
+      setTimeout(function () {
+        scroller.scrollTop = scroller.scrollHeight;
+        setTimeout(function () { send("bottom"); }, 250);
+      }, 2500);
+    }
+  }
+  if (document.readyState === "complete") setTimeout(run, 200);
+  else window.addEventListener("load", function () { setTimeout(run, 200); });
 })();`
 
 // withFitProbe injects the layout measurement into HTML responses and logs
