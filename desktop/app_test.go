@@ -20,6 +20,9 @@ func TestAppOptionsIsFullscreenFrameless(t *testing.T) {
 	if !opts.Frameless || !opts.Fullscreen || opts.WindowStartState != options.Fullscreen {
 		t.Fatalf("frameless=%v fullscreen=%v state=%v", opts.Frameless, opts.Fullscreen, opts.WindowStartState)
 	}
+	if opts.Width != 1024 || opts.Height != 600 {
+		t.Fatalf("window=%dx%d, want 1024x600", opts.Width, opts.Height)
+	}
 	if opts.AssetServer == nil || opts.AssetServer.Assets != nil || opts.AssetServer.Handler == nil {
 		t.Fatal("asset server must delegate every request to the board handler")
 	}
@@ -27,6 +30,27 @@ func TestAppOptionsIsFullscreenFrameless(t *testing.T) {
 	opts.AssetServer.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if rec.Body.String() != "ok\n" {
 		t.Fatalf("body=%q", rec.Body.String())
+	}
+}
+
+func TestDesktopCanOpenAnotherView(t *testing.T) {
+	var got *options.App
+	err := start([]string{"--demo"}, func(key string) string {
+		if key == "FLIGHT_TRACKER_DESKTOP_OPEN" {
+			return "/calendar?month=2099-06"
+		}
+		return ""
+	}, func(opts *options.App) error {
+		got = opts
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	got.AssetServer.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "· Month") {
+		t.Fatalf("status=%d body missing month view", rec.Code)
 	}
 }
 

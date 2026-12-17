@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/samuel-poirier/flight-tracker/board"
@@ -29,11 +31,13 @@ The iCal URL is a secret. It is never printed.
 
 // AppOptions is the Wails window. Assets is nil so every request is served by
 // the board handler inside the process, on the wails:// scheme.
+// 1024 by 600 is the panel size the layout is fitted to. Fullscreen still
+// fills a larger display.
 func AppOptions(handler http.Handler) *options.App {
 	return &options.App{
 		Title:            "Flight tracker",
-		Width:            1280,
-		Height:           720,
+		Width:            1024,
+		Height:           600,
 		Frameless:        true,
 		Fullscreen:       true,
 		DisableResize:    true,
@@ -46,6 +50,39 @@ func AppOptions(handler http.Handler) *options.App {
 			ProgramName: "flight-tracker-desktop",
 		},
 	}
+}
+
+// openView serves path at `/` when path is a same-origin board path.
+// The window always loads `/`. The variable lets a kiosk open Month or Timeline.
+func openView(next http.Handler, raw string) http.Handler {
+	path, query, ok := boardPath(raw)
+	if !ok {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			clone := r.Clone(r.Context())
+			clone.URL.Path = path
+			clone.URL.RawQuery = query
+			r = clone
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func boardPath(raw string) (path, query string, ok bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "/" {
+		return "", "", false
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.IsAbs() || parsed.Host != "" {
+		return "", "", false
+	}
+	if !strings.HasPrefix(parsed.Path, "/") || strings.HasPrefix(parsed.Path, "//") {
+		return "", "", false
+	}
+	return parsed.Path, parsed.RawQuery, true
 }
 
 func loggingHandler(next http.Handler) http.Handler {
@@ -67,7 +104,7 @@ func start(args []string, getenv func(string) string, run func(*options.App) err
 		}
 		return err
 	}
-	opts := AppOptions(loggingHandler(handler))
+	opts := AppOptions(loggingHandler(openView(handler, getenv("FLIGHT_TRACKER_DESKTOP_OPEN"))))
 	opts.OnStartup = func(context.Context) {
 		slog.Info("desktop ready")
 	}

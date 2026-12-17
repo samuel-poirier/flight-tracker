@@ -166,13 +166,37 @@
     .route-short { display: none; }
     @media (min-width: 1000px) and (max-height: 640px) {
       html, body { height: 100%; overflow: hidden; }
-      .shell { height: 100vh; padding: 12px 20px 8px; overflow: hidden; }
-      .timeline { gap: 4px; margin-top: 4px; overflow: auto; }
-      .timeline .pairing { padding: 4px 12px 5px 16px; }
-      .timeline .p-route { font-size: 1.08rem; }
-      .timeline .track { margin-top: 2px; min-height: 32px; }
-      .timeline .node { width: 40px; }
-      .timeline .node .dot { width: 10px; height: 10px; }
+      .shell { height: 100%; max-height: 100%; padding: 6px 12px 4px; overflow: hidden; }
+      h1 { font-size: 1.35rem; }
+      .kicker, .deck { font-size: 0.68rem; }
+      .home-chip, .nav-btn, .close { min-height: 32px; padding: 0 10px; font-size: 0.78rem; }
+      .weeks { grid-auto-rows: minmax(0, 1fr); }
+      .week { min-height: 0; }
+      .num { width: 18px; height: 18px; font-size: 0.72rem; }
+      .bars { top: 20px; height: auto; bottom: 2px; }
+      .bar { min-height: 0; height: calc(100% - 2px); max-height: 30px; padding: 0 6px; font-size: 0.68rem; }
+      .timeline { gap: 3px; margin-top: 4px; overflow: hidden; }
+      .timeline .pairing { padding: 3px 10px 4px 14px; }
+      .timeline .p-route { font-size: 0.98rem; overflow-wrap: anywhere; }
+      .timeline .p-when { font-size: 0.7rem; }
+      .timeline .track { margin-top: 2px; min-height: 26px; }
+      .timeline .node { width: 36px; }
+      .timeline .node .dot { width: 9px; height: 9px; }
+      .seg, .wait { min-width: 0; }
+      .seg .lab, .wait .lab { font-size: 0.62rem; max-width: 100%; }
+      .sheet { margin-top: 4px; padding: 6px 10px; }
+      .sheet-title { font-size: 1.05rem; overflow-wrap: anywhere; }
+      .sheet-meta, .p-when { font-size: 0.72rem; }
+      .mini { padding: 4px 8px 4px 12px; }
+      .mini-route { margin: 2px 0; }
+      .mini-route .code { font-size: 1.1rem; }
+      .mini-route .city { font-size: 0.66rem; overflow-wrap: anywhere; }
+      .mini-times { padding-top: 3px; }
+      .mini-times dd { font-size: 0.78rem; }
+      .layover { flex-basis: 48px; font-size: 0.58rem; }
+      footer p { font-size: 0.66rem; }
+      .empty { padding: 0.7rem; margin-top: 6px; }
+      .empty h2 { font-size: 1.35rem; }
     }
     @media (max-width: 800px) {
       .legs { flex-direction: column; margin-left: 0; }
