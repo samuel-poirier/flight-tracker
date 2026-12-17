@@ -1,6 +1,6 @@
 # Desktop on a Raspberry Pi
 
-`flight-tracker-desktop` is the same board as the headless server, drawn in a window by [Wails v2.17.3](https://github.com/wailsapp/wails/tree/v2.17.3). The pages, calendar fetch, and templates are unchanged. Wails serves them inside the process on its `wails://` scheme. The desktop build does not listen on a TCP port and it does not start Chromium.
+`flight-tracker-desktop` is the same board as the headless server, drawn in a window by [Wails v2.17.3](https://github.com/wailsapp/wails/tree/v2.17.3). Wails serves the pages inside the process on its `wails://` scheme. The desktop build does not listen on a TCP port and it does not start Chromium.
 
 The headless `flight-tracker` binary is still built by `just build-pi` and `just build-pi2`. Use it when this window does not fit. See [Fallback](#fallback).
 
@@ -32,6 +32,16 @@ These are **unsupported**:
 - A Debian cross toolchain for ARMv6 without a Raspbian sysroot and ARMv6 C flags. `GOARM=6` alone is not enough. Debian's armhf compiler defaults to ARMv7 and the binary dies with SIGILL on a Pi Zero.
 - Wails v3 `purego` on armhf. That build uses the armel loader, not the armhf one.
 - Raspberry Pi OS older than Trixie for this desktop binary, including Bookworm, because of glibc. The headless server binary does not have that limit.
+
+## Screen
+
+1024 by 600 is a supported size, and CI tests it. That is the mode a small HDMI panel reports (`1024x600` in `xrandr`). The window opens at that size, full screen and frameless, so on that panel it covers the whole display, including the strip a desktop panel would otherwise use. A larger screen still gets a full-screen window. Above 640 pixels of height the type stays at the larger size.
+
+`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. It fails if a page scrolls or draws outside that rectangle. The check has not been run on the physical panel.
+
+```bash
+bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600
+```
 
 ## Packages
 
