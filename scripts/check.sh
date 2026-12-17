@@ -23,3 +23,9 @@ if ! command -v lychee >/dev/null 2>&1; then
   exit 1
 fi
 lychee "**/*.md"
+
+if ! command -v shellcheck >/dev/null 2>&1; then
+  echo "shellcheck is required. https://github.com/koalaman/shellcheck" >&2
+  exit 1
+fi
+shellcheck -x -P SCRIPTDIR scripts/pi/*.sh

@@ -84,6 +84,17 @@ jobs:
             chore
             revert
 
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: shellcheck
+        run: shellcheck -x -P SCRIPTDIR scripts/pi/*.sh
+
   test:
     name: test
     runs-on: ubuntu-latest
@@ -99,3 +110,5 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -race ./...
+      - name: Pi installer
+        run: bash scripts/pi/self-test.sh
