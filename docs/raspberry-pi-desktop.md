@@ -104,6 +104,8 @@ just build-desktop-all
 | `just build-desktop-pi2` | `bin/flight-tracker-desktop-linux-arm64`, built in a Debian Trixie arm64 rootfs. |
 | `just build-desktop-all` | Both Pi binaries. |
 
+GitHub Actions publishes the 64-bit Zero 2 W pair. See [Release](#release).
+
 `just build-pi`, `just build-pi2`, and `just build-pi-all` are unchanged. Those are the static headless server.
 
 The desktop module is `desktop/`. It depends on Wails. The root module does not. `go build ./cmd/flight-tracker` with `CGO_ENABLED=0` still does not link Wails.
@@ -117,6 +119,39 @@ CGO_ENABLED=1 go build -trimpath -tags "desktop,production,webkit2_41"
 `desktop` links the Wails window. Without it the binary links libc and not WebKit. `production` keeps Wails off its dev HTTP server. `webkit2_41` selects WebKitGTK 4.1. The ARMv6 build also sets `GOARM=6` and compiles C with `-march=armv6zk -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -marm`.
 
 `just dev-desktop` builds the native window and opens the example flights. `just check-desktop` builds it and checks that it stays up under Xvfb with no listening socket of its own. `just check-desktop-pi` and `just check-desktop-pi2` do that launch inside the rootfs. The ARMv6 one sets `QEMU_CPU=arm1176` (qemu's `-cpu arm1176`; binfmt has no argv for `-cpu`). The arm64 one sets `QEMU_CPU=cortex-a53`.
+
+## Release
+
+GitHub Actions builds the Pi Zero 2 W binaries and attaches them to a [release](https://github.com/samuel-poirier/flight-tracker/releases). Download the assets from that page. The workflow is [release.yml](../.github/workflows/release.yml).
+
+| Asset | Recipe |
+| --- | --- |
+| `flight-tracker-linux-arm64` | `just build-pi2` |
+| `flight-tracker-desktop-linux-arm64` | `just build-desktop-pi2` |
+| `SHA256SUMS` | SHA-256 of those two files |
+
+The release is the 64-bit Zero 2 W pair. ARMv6 builds stay on the development machine: `just build-pi` and `just build-desktop-pi`.
+
+Push a tag that starts with `v`:
+
+```bash
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+Replace `vX.Y.Z` with the version, for example `v0.1.0`. That push runs the Release workflow. The workflow checks out the tag and uploads the three assets onto its release. Running the workflow again for the same tag replaces those assets.
+
+To cut or rebuild a release from the GitHub UI, open **Actions**, choose **Release**, then **Run workflow**. Run it from `main`. The tag field is required, and that tag must already be on the repository. The workflow checks out the tag you enter and updates the release for it.
+
+A pull request runs the same two recipes and uploads one workflow artifact named `pi-zero-2w`. A tag push and **Run workflow** are what publish. A pull request leaves the Releases page unchanged.
+
+After the three files are in one directory, check them:
+
+```bash
+sha256sum -c SHA256SUMS
+```
+
+Install the desktop binary with the steps in [Install](#install). Install the headless binary with the steps in [Deploy to a Raspberry Pi Zero](../README.md#deploy-to-a-raspberry-pi-zero).
 
 ## Install
 
