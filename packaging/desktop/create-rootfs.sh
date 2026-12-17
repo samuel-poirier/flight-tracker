@@ -116,6 +116,7 @@ chroot "${ROOTFS}" /usr/bin/apt-get install -y --no-install-recommends \
   curl \
   xz-utils \
   xvfb \
+  xauth \
   dbus-x11 \
   procps \
   iproute2 \
