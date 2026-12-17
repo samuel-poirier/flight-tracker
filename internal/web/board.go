@@ -141,7 +141,22 @@ type rowView struct {
 	StatusClass string
 	Href        string
 	Track       []partView
+	Stacked     bool
+	Lines       []lineView
 	Legs        []legView
+}
+
+type lineView struct {
+	Origin     string
+	OriginHome bool
+	Dest       string
+	DestHome   bool
+	Number     string
+	Duration   string
+	Depart     string
+	Arrive     string
+	Delayed    bool
+	Wait       string
 }
 
 type partView struct {
@@ -396,6 +411,8 @@ func rowViewFor(home string, now time.Time, group pairing.Pairing, index int, se
 		StatusClass: stateClass(state),
 		Href:        href,
 		Track:       trackParts(home, group),
+		Stacked:     len(group.Legs) >= 3,
+		Lines:       lineViews(home, group),
 	}
 	if selected {
 		row.Legs = legViews(home, now, group)
@@ -423,6 +440,28 @@ func trackParts(home string, group pairing.Pairing) []partView {
 		}
 	}
 	return parts
+}
+
+func lineViews(home string, group pairing.Pairing) []lineView {
+	out := make([]lineView, len(group.Legs))
+	for i, leg := range group.Legs {
+		item := lineView{
+			Origin:     leg.Origin,
+			OriginHome: strings.EqualFold(leg.Origin, home),
+			Dest:       leg.Destination,
+			DestHome:   strings.EqualFold(leg.Destination, home),
+			Number:     leg.Designator,
+			Duration:   flight.DurationLabel(leg.Arrival.Sub(leg.Departure)),
+			Depart:     flight.Clock(leg.Departure),
+			Arrive:     arriveClock(leg),
+			Delayed:    leg.Delay > 0,
+		}
+		if i < len(group.Gaps) {
+			item.Wait = group.Gaps[i].Track()
+		}
+		out[i] = item
+	}
+	return out
 }
 
 func nodePart(home, code string) partView {

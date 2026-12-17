@@ -174,6 +174,31 @@ function fitProbe(vw, vh) {
       }
     }
   }
+  if (/timeline/i.test(document.title)) {
+    for (const track of document.querySelectorAll(".track")) {
+      const labels = [...track.querySelectorAll(".iata, .lab b, .dur, .t, .leg-meta b, .leg-time, .leg-wait, .wait .lab")]
+        .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden");
+      for (const el of labels) {
+        const text = (el.textContent || "").trim();
+        if (!text) continue;
+        if (el.getClientRects().length > 1) {
+          bad.push({ kind: "label-wrap", text: text.slice(0, 40) });
+        }
+      }
+      for (let i = 0; i < labels.length; i++) {
+        for (let j = i + 1; j < labels.length; j++) {
+          if (labels[i].contains(labels[j]) || labels[j].contains(labels[i])) continue;
+          if (hits(labels[i].getBoundingClientRect(), labels[j].getBoundingClientRect())) {
+            bad.push({
+              kind: "label-overlap",
+              a: (labels[i].textContent || "").trim().slice(0, 24),
+              b: (labels[j].textContent || "").trim().slice(0, 24)
+            });
+          }
+        }
+      }
+    }
+  }
   for (const el of document.querySelectorAll(".week, .sheet, footer, .card, .pairing, .empty")) {
     const why = blocked(el);
     if (why) {

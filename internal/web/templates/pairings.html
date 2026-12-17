@@ -160,22 +160,35 @@
     .pairing.is-landed { opacity: 0.72; }
     .pairing.is-selected { box-shadow: 0 0 0 2px rgba(244, 241, 234, 0.85), 0 0 0 4px rgba(125, 222, 200, 0.8); }
     .hit { display: block; color: inherit; text-decoration: none; min-height: 48px; }
-    .p-route { font-size: var(--text-key); line-height: 1.05; overflow-wrap: anywhere; }
+    .p-route { font-size: var(--text-key); line-height: 1.05; overflow-wrap: normal; }
     .track { display: flex; align-items: flex-start; margin-top: 10px; min-height: 48px; }
     .node { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 72px; }
     .node .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent, var(--gold)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, var(--gold)) 25%, transparent); }
-    .node .iata { margin-top: 4px; font-size: var(--text-key); font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+    .node .iata { margin-top: 4px; font-size: var(--text-key); font-weight: 700; letter-spacing: 0.02em; line-height: 1; white-space: nowrap; }
     .node.is-home .iata { color: var(--gold); }
-    .seg, .wait { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
-    .seg { flex: 1.4 1 0; min-width: 0; }
-    .wait { flex: 0.7 1 0; min-width: 0; }
-    .seg .line { width: 100%; height: 6px; border-radius: 999px; background: var(--accent, var(--gold)); }
+    .seg, .wait { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+    .seg .line { width: 100%; height: 6px; border-radius: 999px; background: var(--accent, var(--gold)); min-width: 24px; }
     .seg.is-delayed .line { background: var(--warn); }
-    .wait .line { width: 100%; border-top: 2px dashed rgba(183, 192, 204, 0.55); }
-    .seg .lab, .wait .lab { margin-top: 6px; font-size: var(--text-body); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+    .wait .line { width: 100%; border-top: 2px dashed rgba(183, 192, 204, 0.55); min-width: 24px; }
+    .seg .lab, .wait .lab { margin-top: 6px; font-size: var(--text-body); font-variant-numeric: tabular-nums; text-align: center; line-height: 1; white-space: nowrap; }
     .wait .lab { color: var(--muted); }
-    .seg .lab b { font-size: var(--text-key); }
-    .seg .lab .t { display: block; color: var(--muted); font-weight: 400; font-size: var(--text-body); }
+    .seg .lab { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .seg .flight { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .seg .lab b { font-size: var(--text-key); line-height: 1; white-space: nowrap; }
+    .seg .dur { font-size: var(--text-body); white-space: nowrap; }
+    .seg .lab .t { display: block; color: var(--muted); font-weight: 400; font-size: var(--text-body); line-height: 1; white-space: nowrap; }
+    .track.is-stacked { flex-direction: column; align-items: stretch; gap: 8px; }
+    .leg-row { display: flex; flex-direction: column; gap: 2px; min-height: 48px; }
+    .leg-ends { display: flex; align-items: center; gap: 12px; }
+    .leg-ends .iata { font-size: var(--text-key); font-weight: 700; white-space: nowrap; line-height: 1; }
+    .leg-ends .iata.is-home { color: var(--gold); }
+    .leg-line { flex: 1 1 auto; height: 6px; min-width: 24px; border-radius: 999px; background: var(--accent, var(--gold)); }
+    .leg-row.is-delayed .leg-line { background: var(--warn); }
+    .leg-meta, .leg-time, .leg-wait { margin: 0; white-space: nowrap; }
+    .leg-meta { font-size: var(--text-body); }
+    .leg-meta b { font-size: var(--text-key); white-space: nowrap; }
+    .leg-time { color: var(--muted); font-size: var(--text-body); }
+    .leg-wait { display: flex; align-items: center; min-height: 48px; color: var(--muted); font-size: var(--text-body); border-top: 2px dashed rgba(183, 192, 204, 0.55); }
     .pairing .legs { margin: 10px 0 0; }
     .earlier, .later {
       display: flex; align-items: center; min-height: 48px; padding: 8px 16px; color: var(--muted);
@@ -217,13 +230,26 @@
             </div>
             <p class="status {{.StatusClass}}">{{.Status}}</p>
           </div>
+          {{if .Stacked}}
+          <div class="track is-stacked">
+            {{range .Lines}}
+            <div class="leg-row{{if .Delayed}} is-delayed{{end}}">
+              <div class="leg-ends"><span class="iata{{if .OriginHome}} is-home{{end}}">{{.Origin}}</span><span class="leg-line"></span><span class="iata{{if .DestHome}} is-home{{end}}">{{.Dest}}</span></div>
+              <p class="leg-meta"><b>{{.Number}}</b> <span class="dur">· {{.Duration}}</span></p>
+              <p class="leg-time">{{.Depart}} → {{.Arrive}}</p>
+            </div>
+            {{if .Wait}}<p class="leg-wait">{{.Wait}}</p>{{end}}
+            {{end}}
+          </div>
+          {{else}}
           <div class="track">
             {{range .Track}}
             {{if .Node}}<div class="node{{if .Home}} is-home{{end}}"><span class="dot"></span><span class="iata">{{.Code}}</span></div>{{end}}
-            {{if .Seg}}<div class="seg{{if .Delayed}} is-delayed{{end}}"><div class="line"></div><div class="lab"><b>{{.Number}}</b> · {{.Duration}}<span class="t">{{.Depart}} → {{.Arrive}}</span></div></div>{{end}}
+            {{if .Seg}}<div class="seg{{if .Delayed}} is-delayed{{end}}"><div class="line"></div><div class="lab"><span class="flight"><b>{{.Number}}</b> <span class="dur">· {{.Duration}}</span></span><span class="t">{{.Depart}} → {{.Arrive}}</span></div></div>{{end}}
             {{if .Wait}}<div class="wait"><div class="line"></div><div class="lab">{{.Label}}</div></div>{{end}}
             {{end}}
           </div>
+          {{end}}
         </a>
         {{if .Legs}}{{template "legs" .Legs}}{{end}}
       </article>

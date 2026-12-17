@@ -350,6 +350,7 @@ func TestPairingViews(t *testing.T) {
 	track := line.Body.String()
 	for _, want := range []string{
 		"Avery · Timeline",
+		"is-stacked",
 		"1-day turn",
 		"overnight layover",
 		"Landed",
