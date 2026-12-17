@@ -6,7 +6,7 @@ This file is the only agent contract for the repository. `CLAUDE.md`, `GEMINI.md
 
 - Name: flight-tracker
 - Purpose: show the next two flights from a shared Google Calendar.
-- Stack: Go 1.27, standard library only.
+- Stack: Go 1.27. The headless server uses the standard library only. The desktop window is a separate module and uses Wails v2. See [docs/raspberry-pi-desktop.md](docs/raspberry-pi-desktop.md).
 - Human owner: [@samuel-poirier](https://github.com/samuel-poirier). The owner reviews proof and merges.
 
 ## Workflow

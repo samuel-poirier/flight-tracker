@@ -2,7 +2,7 @@
 
 A board for the next two flights, plus the pairings those flights belong to. It reads a shared Google Calendar, keeps the events whose titles are flights, and shows two cards: route, flight number, Toronto times, duration, and a live countdown. The month and the timeline group the same flights into trips that leave home and come back. The heading is the configured name.
 
-Times on the page are America/Toronto. The page refreshes every minute. There are no third-party dependencies.
+Times on the page are America/Toronto. The page refreshes every minute. The headless server has no third-party dependencies. The full-screen desktop window is a separate module and uses [Wails v2](https://github.com/wailsapp/wails/tree/v2.17.3). See [Desktop on a Raspberry Pi](docs/raspberry-pi-desktop.md).
 
 ## Demo
 
@@ -52,7 +52,7 @@ Flags override the environment variables of the same name.
 - `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. This wins over either URL.
 - `FLIGHT_TRACKER_EMBED_URL` or `--embed-url`: Google Calendar embed link. This wins over a direct iCal URL.
 - `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address, or an embed link. An embed link here is treated as `FLIGHT_TRACKER_EMBED_URL`. Use https for a direct address.
-- `FLIGHT_TRACKER_NAME` or `--name`: heading on the board. Default `Flights`.
+- `FLIGHT_TRACKER_NAME` or `--name`: name in the page title. Default `Flights`.
 - `FLIGHT_TRACKER_HOME` or `--home`: airport a pairing leaves and returns to. Three letters. Default `YUL`.
 - `FLIGHT_TRACKER_ADDR` or `--addr`: listen address. Default `:8080`.
 - `FLIGHT_TRACKER_CACHE_TTL` or `--cache-ttl`: how long a fetched calendar is reused. Default `5m`.
@@ -83,7 +83,7 @@ Repeating calendar rules are not expanded. Each flight should be its own timed e
 
 A pairing starts when a flight leaves the home airport and ends on the flight that lands there again. It can have any number of legs. Times and calendar days use America/Toronto.
 
-The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar for the legs.
+The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar for the legs. The page scrolls vertically when the month or the sheet is taller than the screen.
 
 The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open.
 
@@ -166,6 +166,8 @@ From another computer on the same private network, open `http://raspberrypi.loca
 
 For `just build-pi2`, copy `bin/flight-tracker-linux-arm64` the same way.
 
+That headless binary is also the fallback when a full-screen window does not fit on the Pi. The window itself, which does not listen on a port, is documented in [Desktop on a Raspberry Pi](docs/raspberry-pi-desktop.md).
+
 ## Develop
 
 [just](https://github.com/casey/just) runs the local commands:
@@ -176,7 +178,7 @@ just verify
 just fix
 ```
 
-`just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
+`just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just build-desktop` builds the native desktop window. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race` (including the desktop module), and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
 
 CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown lint, spell check, and link check. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), and [lychee](https://github.com/lycheeverse/lychee).
 

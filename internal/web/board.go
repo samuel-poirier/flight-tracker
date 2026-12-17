@@ -67,11 +67,11 @@ type boardPage struct {
 	Home      string
 	View      string
 	Deck      string
+	Stamp     string
 	Prev      string
 	Next      string
 	MonthHref string
 	Weeks     []weekView
-	HideTail  bool
 	Sheet     *sheetView
 	Rows      []rowView
 	Earlier   *crumbView
@@ -141,7 +141,22 @@ type rowView struct {
 	StatusClass string
 	Href        string
 	Track       []partView
+	Stacked     bool
+	Lines       []lineView
 	Legs        []legView
+}
+
+type lineView struct {
+	Origin     string
+	OriginHome bool
+	Dest       string
+	DestHome   bool
+	Number     string
+	Duration   string
+	Depart     string
+	Arrive     string
+	Delayed    bool
+	Wait       string
 }
 
 type partView struct {
@@ -169,6 +184,7 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 	page.Prev = monthHref(cur.AddDate(0, -1, 0))
 	page.Next = monthHref(cur.AddDate(0, 1, 0))
 	page.MonthHref = monthHref(cur)
+	page.Stamp = cur.Format("Jan 2006")
 	if page.Error {
 		page.Deck = cur.Format("January 2006")
 		return page
@@ -212,6 +228,7 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 			}
 		}
 		var bars []barView
+		var spans []barSpan
 		for _, seg := range segs {
 			if seg.Week != wi {
 				continue
@@ -233,7 +250,9 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 				bar.Pill = pill(group.State(now))
 			}
 			bars = append(bars, bar)
+			spans = append(spans, barSpan{col: seg.Col, end: seg.End})
 		}
+		placeBars(bars, spans)
 		page.Weeks[wi] = weekView{Days: days, Bars: bars}
 	}
 	fromHome := 0
@@ -269,21 +288,50 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 			Close:       monthHref(cur),
 			Legs:        legViews(home, now, group),
 		}
-		weekOf := 0
-		for _, seg := range segs {
-			if seg.Pairing == sel && seg.First {
-				weekOf = seg.Week
-			}
-		}
-		page.HideTail = len(weeks) >= 5 && weekOf <= 2
 	}
 	return page
+}
+
+// barSpan is one pairing bar's columns in a week, inclusive of col and exclusive of end.
+type barSpan struct {
+	col int
+	end int
+}
+
+// placeBars stacks bars that share a column onto later lanes so they do not cover each other.
+func placeBars(bars []barView, spans []barSpan) {
+	var lanes [][]barSpan
+	for i := range bars {
+		lane := 0
+		for {
+			if lane == len(lanes) {
+				lanes = append(lanes, nil)
+				break
+			}
+			if !spanHits(lanes[lane], spans[i]) {
+				break
+			}
+			lane++
+		}
+		lanes[lane] = append(lanes[lane], spans[i])
+		bars[i].Class += fmt.Sprintf(" lane-%d", lane)
+	}
+}
+
+func spanHits(lane []barSpan, span barSpan) bool {
+	for _, item := range lane {
+		if span.col < item.end && item.col < span.end {
+			return true
+		}
+	}
+	return false
 }
 
 func timelinePage(name, home string, now time.Time, flights []flight.Flight, selected string, loadErr error) boardPage {
 	page := shell(name, home, "timeline", loadErr)
 	page.MonthHref = "/calendar"
 	local := now.In(flight.Toronto())
+	page.Stamp = local.Format("Jan 2006")
 	label := local.Format("January 2006")
 	if page.Error {
 		page.Deck = label
@@ -363,6 +411,8 @@ func rowViewFor(home string, now time.Time, group pairing.Pairing, index int, se
 		StatusClass: stateClass(state),
 		Href:        href,
 		Track:       trackParts(home, group),
+		Stacked:     len(group.Legs) >= 3,
+		Lines:       lineViews(home, group),
 	}
 	if selected {
 		row.Legs = legViews(home, now, group)
@@ -390,6 +440,28 @@ func trackParts(home string, group pairing.Pairing) []partView {
 		}
 	}
 	return parts
+}
+
+func lineViews(home string, group pairing.Pairing) []lineView {
+	out := make([]lineView, len(group.Legs))
+	for i, leg := range group.Legs {
+		item := lineView{
+			Origin:     leg.Origin,
+			OriginHome: strings.EqualFold(leg.Origin, home),
+			Dest:       leg.Destination,
+			DestHome:   strings.EqualFold(leg.Destination, home),
+			Number:     leg.Designator,
+			Duration:   flight.DurationLabel(leg.Arrival.Sub(leg.Departure)),
+			Depart:     flight.Clock(leg.Departure),
+			Arrive:     arriveClock(leg),
+			Delayed:    leg.Delay > 0,
+		}
+		if i < len(group.Gaps) {
+			item.Wait = group.Gaps[i].Track()
+		}
+		out[i] = item
+	}
+	return out
 }
 
 func nodePart(home, code string) partView {

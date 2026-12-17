@@ -82,7 +82,14 @@ func TestBoardAndAPI(t *testing.T) {
 		"5h", "4h 30m",
 		"Lands in 3h", "Departs in 21h 30m",
 		`name="viewport"`,
-		"min-width: 900px",
+		"font-size: var(--text-key)",
+		"font-size: var(--text-body)",
+		"font-size: var(--text-floor)",
+		"touch-action: pan-y",
+		"min-height: 48px",
+		"--text-key: 40px",
+		"--text-body: 24px",
+		"--text-floor: 20px",
 		`http-equiv="refresh"`,
 		"setInterval",
 		"noindex",
@@ -91,7 +98,7 @@ func TestBoardAndAPI(t *testing.T) {
 			t.Errorf("page missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover", "FLL", "Caroline", secret} {
+	for _, absent := range []string{"Dentist", "Layover", "FLL", "Caroline", secret, "max-height: 640px", "--wails-draggable"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("page should not contain %q", absent)
 		}
@@ -277,14 +284,18 @@ func TestPairingViews(t *testing.T) {
 		"Delayed",
 		"Open",
 		">Mon<",
-		"Times in Toronto. Pairings start and end at home (YUL).",
-		"December 2026",
-		"5 pairings from home",
-		"min-height: 44px",
+		"Dec 2026",
+		"min-height: 48px",
+		"flex: 0 0 auto",
+		"font-size: var(--text-key)",
+		"touch-action: pan-y",
+		"--text-floor: 20px",
 		"gc-2-3",
 		"gc-6-7",
 		"gc-4-8",
 		"gc-3-5",
+		"lane-0",
+		`class="days"`,
 		"data-today",
 		"Previous month",
 		"Next month",
@@ -299,7 +310,7 @@ func TestPairingViews(t *testing.T) {
 			t.Errorf("calendar missing %q", want)
 		}
 	}
-	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`} {
+	for _, absent := range []string{"Dentist", "Layover Los Angeles", "YUL-BOS", secret, `http-equiv="refresh"`, "is-with-sheet", "nth-child(n+4)", "max-height: 640px", "--wails-draggable"} {
 		if strings.Contains(body, absent) {
 			t.Errorf("calendar should not contain %q", absent)
 		}
@@ -311,7 +322,6 @@ func TestPairingViews(t *testing.T) {
 	}
 	sheet := selected.Body.String()
 	for _, want := range []string{
-		"pairing selected",
 		"YUL → YYZ → LAX → YUL",
 		"layover in Toronto, 2 nights in Los Angeles",
 		"Delayed 45m",
@@ -329,7 +339,7 @@ func TestPairingViews(t *testing.T) {
 	}
 
 	bogus := get(t, handler, "/calendar?month=nope")
-	if !strings.Contains(bogus.Body.String(), "December 2026") {
+	if !strings.Contains(bogus.Body.String(), "Dec 2026") {
 		t.Fatal("bad month did not fall back to the current month")
 	}
 
@@ -340,7 +350,7 @@ func TestPairingViews(t *testing.T) {
 	track := line.Body.String()
 	for _, want := range []string{
 		"Avery · Timeline",
-		"pairings in order",
+		"is-stacked",
 		"1-day turn",
 		"overnight layover",
 		"Landed",
@@ -387,7 +397,7 @@ func TestPairingViews(t *testing.T) {
 		}, nil
 	})
 	home := get(t, other, "/timeline")
-	if !strings.Contains(home.Body.String(), "<strong>YYZ</strong>") || !strings.Contains(home.Body.String(), "home (YYZ)") || !strings.Contains(home.Body.String(), "YYZ → YUL → YYZ") {
+	if !strings.Contains(home.Body.String(), "<strong>YYZ</strong>") || !strings.Contains(home.Body.String(), "YYZ → YUL → YYZ") {
 		t.Fatalf("home body=%s", home.Body.String())
 	}
 
