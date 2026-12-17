@@ -117,6 +117,8 @@ Pass `--demo` as the command to run the example: `docker run --rm -p 8080:8080 f
 
 Build on the development machine, then copy the binary to the Pi. `just` with no arguments runs `build-pi`. That target is the original Raspberry Pi Zero and Zero W: 32-bit ARMv6, `GOOS=linux`, `GOARCH=arm`, `GOARM=6`, and `CGO_ENABLED=0`. The binary is static, so the Pi does not need Go. `just build-pi2` is for a Raspberry Pi Zero 2 W running a 64-bit OS (`linux/arm64`). `just build-pi-all` builds both.
 
+A 64-bit Zero 2 W can use the published release instead of a local build. The assets are `flight-tracker-linux-arm64` and `flight-tracker-desktop-linux-arm64`, plus `SHA256SUMS`. See [Release](docs/raspberry-pi-desktop.md#release).
+
 On the Pi, `cat /proc/device-tree/model` prints the board, for example `Raspberry Pi Zero W Rev 1.1` or `Raspberry Pi Zero 2 W Rev 1.0`. `uname -m` is the other check: `armv6l` means the ARMv6 build, `aarch64` means `just build-pi2`, and `armv7l` (a 32-bit OS on a Zero 2 W) means the ARMv6 build.
 
 | What you see | Command |
