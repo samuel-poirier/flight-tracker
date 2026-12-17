@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Flight tracker
+Comment=Next two flights, full screen
+Exec=/usr/local/bin/flight-tracker-desktop-session
+Terminal=false
+Categories=Utility;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Load ~/.config/flight-tracker/env when it exists, then open the window.
+# The env file is shell assignments. Do not commit it.
+set -eu
+envfile="${HOME}/.config/flight-tracker/env"
+if [ -f "${envfile}" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "${envfile}"
+  set +a
+fi
+exec /usr/local/bin/flight-tracker-desktop "$@"
