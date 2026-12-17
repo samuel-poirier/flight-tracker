@@ -1,0 +1,18 @@
+[Unit]
+Description=Flight tracker board
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=flight-tracker
+Group=flight-tracker
+WorkingDirectory=/opt/flight-tracker
+EnvironmentFile=-/etc/flight-tracker.env
+ExecStart=/opt/flight-tracker/flight-tracker
+Restart=on-failure
+# A bad FLIGHT_TRACKER_* value exits immediately. Pause before the next try.
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

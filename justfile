@@ -29,6 +29,26 @@ fix:
 	npx --yes markdownlint-cli2 --fix
 	typos --write-changes
 
+# Copy both Pi binaries and scripts/pi to {{host}}.
+# install=1 runs the installer there with sudo.
+# Example: just deploy-pi host=pi@raspberrypi.local
+# Example: just deploy-pi host=pi@raspberrypi.local install=1
+deploy-pi host install='0': build-pi-all
+	#!/usr/bin/env bash
+	set -euo pipefail
+	host="{{host}}"
+	do_install="{{install}}"
+	if [ -z "$host" ]; then
+		printf 'pass host=user@host\n' >&2
+		exit 1
+	fi
+	ssh "$host" 'mkdir -p ~/flight-tracker-deploy/bin ~/flight-tracker-deploy/scripts'
+	scp bin/flight-tracker-linux-armv6 bin/flight-tracker-linux-arm64 "$host:flight-tracker-deploy/bin/"
+	scp -r scripts/pi "$host:flight-tracker-deploy/scripts/"
+	if [ "$do_install" = "1" ]; then
+		ssh -t "$host" 'sudo bash ~/flight-tracker-deploy/scripts/pi/install.sh'
+	fi
+
 # Fail if gofmt would change a file, then vet, test, and run scripts/check.sh.
 verify:
 	#!/usr/bin/env bash

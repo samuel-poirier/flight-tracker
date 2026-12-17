@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Flight tracker kiosk
+Comment=Show the flight tracker full screen once the board port is open
+Exec=/usr/local/bin/flight-tracker-kiosk
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

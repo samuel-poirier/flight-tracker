@@ -1,0 +1,4 @@
+[Icon Theme]
+Name=flight-tracker-blank
+Comment=Invisible cursor for the flight tracker kiosk
+Inherits=hicolor
