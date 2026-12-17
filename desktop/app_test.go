@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -113,6 +114,46 @@ func TestStartMissingSourceDoesNotRun(t *testing.T) {
 	})
 	if err == nil || called {
 		t.Fatalf("err=%v called=%v", err, called)
+	}
+}
+
+func TestFitProbeInjectsTheMeasurement(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	var got *options.App
+	err := start([]string{"--demo"}, func(key string) string {
+		if key == "FLIGHT_TRACKER_FIT_PROBE" {
+			return "1"
+		}
+		return ""
+	}, func(opts *options.App) error {
+		got = opts
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := httptest.NewRecorder()
+	got.AssetServer.Handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := page.Body.String()
+	if page.Code != http.StatusOK || !strings.Contains(body, "function fitProbe") || !strings.Contains(body, "</script>") {
+		t.Fatal("probe script was not injected into the page")
+	}
+	if !strings.Contains(body, "Flights") || strings.Index(body, "function fitProbe") > strings.LastIndex(body, "</body>") {
+		t.Fatal("probe script replaced the page")
+	}
+	health := httptest.NewRecorder()
+	got.AssetServer.Handler.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if health.Body.String() != "ok\n" || strings.Contains(health.Body.String(), "fitProbe") {
+		t.Fatalf("health=%q", health.Body.String())
+	}
+	posted := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/__fit", strings.NewReader(`{"scrollWidth":1024,"scrollHeight":600,"bad":[]}`))
+	got.AssetServer.Handler.ServeHTTP(posted, req)
+	if posted.Code != http.StatusNoContent || !strings.Contains(buf.String(), `fit-probe {"scrollWidth":1024`) {
+		t.Fatalf("status=%d log=%q", posted.Code, buf.String())
 	}
 }
 

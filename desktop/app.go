@@ -104,7 +104,11 @@ func start(args []string, getenv func(string) string, run func(*options.App) err
 		}
 		return err
 	}
-	opts := AppOptions(loggingHandler(openView(handler, getenv("FLIGHT_TRACKER_DESKTOP_OPEN"))))
+	handler = loggingHandler(openView(handler, getenv("FLIGHT_TRACKER_DESKTOP_OPEN")))
+	if getenv("FLIGHT_TRACKER_FIT_PROBE") == "1" {
+		handler = withFitProbe(handler)
+	}
+	opts := AppOptions(handler)
 	opts.OnStartup = func(context.Context) {
 		slog.Info("desktop ready")
 	}

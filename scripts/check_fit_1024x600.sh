@@ -13,6 +13,12 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "${out}"
 work=$(mktemp -d)
 cleanup() {
+  if [[ -f "${work}/pids" ]]; then
+    mapfile -t fit_pids <"${work}/pids"
+    if [[ ${#fit_pids[@]} -gt 0 ]]; then
+      kill "${fit_pids[@]}" 2>/dev/null || true
+    fi
+  fi
   if [[ -n "${pids:-}" ]]; then
     # shellcheck disable=SC2086
     kill ${pids} 2>/dev/null || true
@@ -44,7 +50,7 @@ start_fixed() {
   shift 2
   local log="${work}/${name}.log"
   "${work}/flight-tracker" --addr "127.0.0.1:${port}" "$@" >"${log}" 2>&1 &
-  pids="${pids} $!"
+  echo $! >>"${work}/pids"
   for _ in $(seq 1 50); do
     if curl -fsS "http://127.0.0.1:${port}/healthz" >/dev/null 2>&1; then
       printf 'http://127.0.0.1:%s\n' "${port}"
@@ -56,6 +62,13 @@ start_fixed() {
   cat "${log}" >&2
   exit 1
 }
+
+for port in 18080 18081 18082 18083; do
+  if (echo >/dev/tcp/127.0.0.1/"${port}") >/dev/null 2>&1; then
+    echo "port ${port} is already in use; the fit check would measure a stale server" >&2
+    exit 1
+  fi
+done
 
 demo=$(start_fixed demo 18080 --demo)
 worst=$(start_fixed worst 18081 --name "Long Range Desk" --ics-file "${work}/worst.ics")
@@ -107,6 +120,7 @@ capture_wails() {
   xvfb=$!
   sleep 0.4
   DISPLAY="${display}" GDK_SCALE=1 GDK_DPI_SCALE=1 \
+    FLIGHT_TRACKER_FIT_PROBE=1 \
     FLIGHT_TRACKER_DESKTOP_OPEN="${open}" \
     "${work}/flight-tracker-desktop" "$@" >"${log}" 2>&1 &
   local app=$!
@@ -127,11 +141,22 @@ capture_wails() {
     cat "${log}" >&2
     exit 1
   fi
-  # The error view waits on a refused connection. Other views paint immediately.
+  for _ in $(seq 1 40); do
+    if grep -q "fit-probe " "${log}"; then
+      break
+    fi
+    sleep 0.25
+  done
+  if ! grep -q "fit-probe " "${log}"; then
+    echo "wails ${name} did not report a webview measurement" >&2
+    cat "${log}" >&2
+    exit 1
+  fi
+  # The error view waits on a refused connection. Other views paint with the probe.
   if [[ "${name}" == "wails-next-error.png" ]]; then
-    sleep 2
+    sleep 1.5
   else
-    sleep 1
+    sleep 0.3
   fi
   xwd -display "${display}" -root -silent | convert xwd:- "${out}/${name}"
   local size
@@ -140,6 +165,30 @@ capture_wails() {
     echo "${name} is ${size}, want 1024x600" >&2
     exit 1
   fi
+  python3 - "${log}" "${name}" <<'PY'
+import json, pathlib, sys
+log, name = sys.argv[1:]
+text = pathlib.Path(log).read_text(errors="replace")
+lines = [ln for ln in text.splitlines() if "fit-probe " in ln]
+if not lines:
+    print(f"{name} webview sent no measurement", file=sys.stderr)
+    sys.exit(1)
+raw = lines[-1].split("fit-probe ", 1)[1].strip()
+try:
+    report = json.loads(raw)
+except json.JSONDecodeError as err:
+    print(f"{name} webview measurement is not JSON: {err}", file=sys.stderr)
+    sys.exit(1)
+bad = report.get("bad") or []
+width = report.get("scrollWidth", 0)
+height = report.get("scrollHeight", 0)
+if bad or width > 1024 or height > 600:
+    print(f"{name} webview overflows {width}x{height}", file=sys.stderr)
+    for problem in bad[:12]:
+        print(" ", json.dumps(problem, separators=(",", ":")), file=sys.stderr)
+    sys.exit(1)
+print(f"{name} webview fits {width}x{height}")
+PY
   kill "${app}" 2>/dev/null || true
   wait "${app}" 2>/dev/null || true
   kill "${xvfb}" 2>/dev/null || true

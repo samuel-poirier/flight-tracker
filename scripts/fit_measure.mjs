@@ -2,59 +2,17 @@
 // Exits 1 when a view scrolls or draws outside that rectangle.
 
 import { spawn } from "node:child_process";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const WIDTH = 1024;
 const HEIGHT = 600;
 const chromeBin = process.env.CHROME || "google-chrome";
-
-const measure = `(() => {
-  const vw = ${WIDTH};
-  const vh = ${HEIGHT};
-  const doc = document.documentElement;
-  const bad = [];
-  if (doc.scrollWidth > vw || doc.scrollHeight > vh) {
-    bad.push({
-      kind: "document",
-      scrollWidth: doc.scrollWidth,
-      scrollHeight: doc.scrollHeight,
-      clientWidth: doc.clientWidth,
-      clientHeight: doc.clientHeight
-    });
-  }
-  const nodes = document.querySelectorAll("body *");
-  for (const el of nodes) {
-    if (el.closest(".sr-only")) continue;
-    const style = getComputedStyle(el);
-    if (style.display === "none" || style.visibility === "hidden") continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) continue;
-    const box = rect.left < -1 || rect.top < -1 || rect.right > vw + 1 || rect.bottom > vh + 1;
-    const scrolls = (style.overflowY === "auto" || style.overflowY === "scroll" ||
-        style.overflowX === "auto" || style.overflowX === "scroll") &&
-      (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
-    if (box || scrolls) {
-      bad.push({
-        kind: box ? "box" : "scroll",
-        tag: el.tagName,
-        className: String(el.className).slice(0, 80),
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        right: Math.round(rect.right),
-        bottom: Math.round(rect.bottom)
-      });
-      if (bad.length > 8) break;
-    }
-  }
-  return {
-    title: document.title,
-    scrollWidth: doc.scrollWidth,
-    scrollHeight: doc.scrollHeight,
-    bad
-  };
-})()`;
+const probePath = join(dirname(fileURLToPath(import.meta.url)), "../desktop/fit_probe.js");
+const probeSource = await readFile(probePath, "utf8");
+const measure = `${probeSource}\nfitProbe(${WIDTH}, ${HEIGHT})`;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -159,10 +117,11 @@ async function main() {
       const file = join(outDir, item.name);
       await writeFile(file, Buffer.from(shot.result.data, "base64"));
       const problems = value.bad || [];
-      if (problems.length) {
+      const capped = problems.slice(0, 12);
+      if (capped.length) {
         failed = true;
         console.error(`${item.name} overflows 1024x600 (${value.scrollWidth}x${value.scrollHeight})`);
-        for (const problem of problems) console.error(`  ${JSON.stringify(problem)}`);
+        for (const problem of capped) console.error(`  ${JSON.stringify(problem)}`);
       } else {
         console.log(`${item.name} fits ${value.scrollWidth}x${value.scrollHeight} ${value.title}`);
       }

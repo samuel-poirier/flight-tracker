@@ -37,7 +37,7 @@ These are **unsupported**:
 
 1024 by 600 is a supported size, and CI tests it. That is the mode a small HDMI panel reports (`1024x600` in `xrandr`). The window opens at that size, full screen and frameless, so on that panel it covers the whole display, including the strip a desktop panel would otherwise use. A larger screen still gets a full-screen window. Above 640 pixels of height the type stays at the larger size.
 
-`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. It fails if a page scrolls or draws outside that rectangle. The check has not been run on the physical panel.
+`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. Both run the same measurement. It fails if a page scrolls or draws outside that rectangle, if a pairing bar covers a day number, or if a week row is hidden while a pairing sheet is open. The desktop binary reports the WebKit measurement when `FLIGHT_TRACKER_FIT_PROBE=1`. The check has not been run on the physical panel.
 
 ```bash
 bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600
