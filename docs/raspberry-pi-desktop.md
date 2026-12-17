@@ -39,11 +39,11 @@ These are **unsupported**:
 
 The type is set for reading across the room, in CSS pixels:
 
-- `--text-floor: 20px` is the smallest visible text. Labels, footers, and badges use it.
+- `--text-floor: 20px` is the smallest visible text. Labels and badges use it.
 - `--text-body: 24px` is body and secondary text.
-- `--text-key: 48px` is the airport codes, times, countdowns, and flight numbers.
+- `--text-key: 48px` is the airport codes, times, and flight numbers on Month and Timeline. Next flights uses 40px for those values and for the countdown, so both cards fit on the panel.
 
-Nothing in the short-screen layout shrinks that type to squeeze a page into 600 pixels of height. A page may be taller than the panel. One finger scrolls it vertically. The status QR is 220 CSS pixels, about 88 mm on this panel, so it can be scanned from in front of the screen.
+The page has one compact bar, about 56 pixels tall, with the home airport and the view controls. The board name and the old subtitle are not drawn. Next flights keeps both cards inside the 600 pixel height. Each card puts the flight on the left and a 160 pixel QR code, about 64 mm, on the right. Month and Timeline can be taller than the panel. One finger scrolls them.
 
 Touch is the way to move around. The page has one vertical scroller (`touch-action: pan-y` on `html` and `body`), `overscroll-behavior: contain`, and `user-select: none`. Controls are at least 48 by 48 CSS pixels: the nav pills, the month arrows, the pairing bars, the sheet close control, and the timeline rows. A horizontal swipe on the month grid still changes the month. There is no control that works only on hover or with the mouse wheel. The scrollbar is hidden; scrolling still works.
 
@@ -61,7 +61,7 @@ On the Pi, keep one CSS pixel equal to one panel pixel. The session script sets 
 
 Use the output name `xrandr` prints. A rotated panel needs the same rotation on the touch device. This check has not been run on the physical panel, and it has not been run with a finger on Pi hardware.
 
-`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. Both run the same measurement. It fails on horizontal overflow, an element clipped on the left or right, visible text under 20px, an interactive box under 48 by 48, a pairing bar covering a day number, content the scroller cannot reach, or a non-scrolling box with `overflow: hidden` or `clip` that clips its own children. A visible text box with no height fails too. Vertical overflow is allowed. Chrome also sends a synthetic touch swipe and checks that `scrollTop` moves. The desktop binary reports the WebKit measurement when `FLIGHT_TRACKER_FIT_PROBE=1`, including a second report after it scrolls to the bottom. WebKitGTK does not expose Chrome's touch-input command to the page, so the window check scrolls in script and Chrome is the one that injects the touch points.
+`scripts/check_fit_1024x600.sh` loads every view in a 1024 by 600 viewport, under Xvfb for the desktop binary and in headless Chrome for the web pages. Both run the same measurement. It fails on horizontal overflow, an element clipped on the left or right, visible text under 20px, an interactive box under 48 by 48, a pairing bar covering a day number, content the scroller cannot reach, or a non-scrolling box with `overflow: hidden` or `clip` that clips its own children. A visible text box with no height fails too. On Next flights, both cards and both QR codes must sit inside the 1024 by 600 viewport. Other views may scroll vertically. Chrome also sends a synthetic touch swipe and checks that `scrollTop` moves. The desktop binary reports the WebKit measurement when `FLIGHT_TRACKER_FIT_PROBE=1`, including a second report after it scrolls to the bottom. WebKitGTK does not expose Chrome's touch-input command to the page, so the window check scrolls in script and Chrome is the one that injects the touch points.
 
 ```bash
 bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600

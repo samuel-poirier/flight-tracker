@@ -143,6 +143,37 @@ function fitProbe(vw, vh) {
       }
     }
   }
+  if (/next flights/i.test(document.title)) {
+    if (scrollHeight > vh + 1) {
+      bad.push({ kind: "next-scroll", scrollHeight: scrollHeight, clientHeight: scroller.clientHeight });
+    }
+    for (const card of document.querySelectorAll("article.card")) {
+      const rect = card.getBoundingClientRect();
+      if (rect.top < -0.5 || rect.bottom > vh + 0.5 || rect.left < -0.5 || rect.right > vw + 0.5) {
+        bad.push({
+          kind: "card-out",
+          top: Math.round(rect.top),
+          bottom: Math.round(rect.bottom),
+          left: Math.round(rect.left),
+          right: Math.round(rect.right)
+        });
+      }
+      const qr = card.querySelector(".qr");
+      if (!qr) continue;
+      const box = qr.getBoundingClientRect();
+      if (box.width < 8 || box.top < -0.5 || box.bottom > vh + 0.5 || box.left < -0.5 || box.right > vw + 0.5) {
+        bad.push({
+          kind: "qr-out",
+          top: Math.round(box.top),
+          bottom: Math.round(box.bottom),
+          left: Math.round(box.left),
+          right: Math.round(box.right),
+          width: Math.round(box.width),
+          height: Math.round(box.height)
+        });
+      }
+    }
+  }
   for (const el of document.querySelectorAll(".week, .sheet, footer, .card, .pairing, .empty")) {
     const why = blocked(el);
     if (why) {

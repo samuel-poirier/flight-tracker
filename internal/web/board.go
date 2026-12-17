@@ -67,6 +67,7 @@ type boardPage struct {
 	Home      string
 	View      string
 	Deck      string
+	Stamp     string
 	Prev      string
 	Next      string
 	MonthHref string
@@ -168,6 +169,7 @@ func calendarPage(name, home string, now time.Time, year int, month time.Month, 
 	page.Prev = monthHref(cur.AddDate(0, -1, 0))
 	page.Next = monthHref(cur.AddDate(0, 1, 0))
 	page.MonthHref = monthHref(cur)
+	page.Stamp = cur.Format("Jan 2006")
 	if page.Error {
 		page.Deck = cur.Format("January 2006")
 		return page
@@ -314,6 +316,7 @@ func timelinePage(name, home string, now time.Time, flights []flight.Flight, sel
 	page := shell(name, home, "timeline", loadErr)
 	page.MonthHref = "/calendar"
 	local := now.In(flight.Toronto())
+	page.Stamp = local.Format("Jan 2006")
 	label := local.Format("January 2006")
 	if page.Error {
 		page.Deck = label

@@ -52,7 +52,7 @@ Flags override the environment variables of the same name.
 - `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`: local `.ics` file. This wins over either URL.
 - `FLIGHT_TRACKER_EMBED_URL` or `--embed-url`: Google Calendar embed link. This wins over a direct iCal URL.
 - `FLIGHT_TRACKER_ICS_URL` or `--ics-url`: secret iCal address, or an embed link. An embed link here is treated as `FLIGHT_TRACKER_EMBED_URL`. Use https for a direct address.
-- `FLIGHT_TRACKER_NAME` or `--name`: heading on the board. Default `Flights`.
+- `FLIGHT_TRACKER_NAME` or `--name`: name in the page title. Default `Flights`.
 - `FLIGHT_TRACKER_HOME` or `--home`: airport a pairing leaves and returns to. Three letters. Default `YUL`.
 - `FLIGHT_TRACKER_ADDR` or `--addr`: listen address. Default `:8080`.
 - `FLIGHT_TRACKER_CACHE_TTL` or `--cache-ttl`: how long a fetched calendar is reused. Default `5m`.

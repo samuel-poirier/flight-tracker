@@ -11,6 +11,7 @@ fi
 out=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "${out}"
+find "${out}" -maxdepth 1 -name '*.png' -delete
 work=$(mktemp -d)
 cleanup() {
   if [[ -f "${work}/pids" ]]; then
