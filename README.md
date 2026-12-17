@@ -117,13 +117,14 @@ Pass `--demo` as the command to run the example: `docker run --rm -p 8080:8080 f
 
 Build on the development machine, then copy the binary to the Pi. `just` with no arguments runs `build-pi`. That target is the original Raspberry Pi Zero and Zero W: 32-bit ARMv6, `GOOS=linux`, `GOARCH=arm`, `GOARM=6`, and `CGO_ENABLED=0`. The binary is static, so the Pi does not need Go. `just build-pi2` is for a Raspberry Pi Zero 2 W running a 64-bit OS (`linux/arm64`). `just build-pi-all` builds both.
 
-On the Pi, `cat /proc/device-tree/model` prints the board, for example `Raspberry Pi Zero W Rev 1.1` or `Raspberry Pi Zero 2 W Rev 1.0`. `uname -m` is the other check: `armv6l` means the ARMv6 build, `aarch64` means `just build-pi2`, and `armv7l` (a 32-bit OS on a Zero 2 W) means the ARMv6 build.
+On the Pi, `cat /proc/device-tree/model` prints the board, for example `Raspberry Pi Zero W Rev 1.1` or `Raspberry Pi Zero 2 W Rev 1.0`. The installer in [docs/raspberry-pi.md](docs/raspberry-pi.md) picks the binary with the same rules. A 32-bit OS can still report `uname -m` as `aarch64` when the kernel is 64-bit. `dpkg --print-architecture` is the userland: `armhf` uses the ARMv6 build, `arm64` uses `just build-pi2`.
 
 | What you see | Command |
 | --- | --- |
-| Raspberry Pi Zero or Zero W, or `armv6l` | `just build-pi` |
-| Raspberry Pi Zero 2 W with `aarch64` | `just build-pi2` |
-| Raspberry Pi Zero 2 W with `armv7l` | `just build-pi` |
+| Raspberry Pi Zero or Zero W | `just build-pi` |
+| `uname -m` is `armv6l` or `armv7l` | `just build-pi` |
+| `dpkg --print-architecture` is `armhf` | `just build-pi` |
+| Zero 2 W and `dpkg --print-architecture` is `arm64` | `just build-pi2` |
 | Not sure which model | `just build-pi-all` |
 
 HTML templates and the demo calendar are compiled into the binary, so the Pi only needs that file. A local calendar file is not inside the binary. If you set `FLIGHT_TRACKER_ICS_FILE` or `--ics-file`, copy the `.ics` file as well and point the setting at the path on the Pi. Calendar fetches over HTTPS use the Pi's CA certificates. Raspberry Pi OS already includes the `ca-certificates` package.
@@ -166,6 +167,15 @@ From another computer on the same private network, open `http://raspberrypi.loca
 
 For `just build-pi2`, copy `bin/flight-tracker-linux-arm64` the same way.
 
+To start that binary on boot and open it full screen in Chromium, follow [docs/raspberry-pi.md](docs/raspberry-pi.md). From the development machine, `pi@raspberrypi.local` below is a placeholder:
+
+```bash
+just deploy-pi host=pi@raspberrypi.local
+just deploy-pi host=pi@raspberrypi.local install=1
+```
+
+`install=1` runs `scripts/pi/install.sh` on the Pi with sudo.
+
 ## Develop
 
 [just](https://github.com/casey/just) runs the local commands:
@@ -178,6 +188,6 @@ just fix
 
 `just` with no arguments runs `build-pi`. Copying that binary to a Pi is described in [Deploy to a Raspberry Pi Zero](#deploy-to-a-raspberry-pi-zero). `just dev` serves the built-in example. `just verify` fails when `gofmt` would change a file, then runs `go vet`, `go test -race`, and `scripts/check.sh`. `just fix` runs `gofmt -w`, `markdownlint-cli2 --fix`, and `typos --write-changes`.
 
-CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`. `scripts/check.sh` is the markdown lint, spell check, and link check. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), and [lychee](https://github.com/lycheeverse/lychee).
+CI runs the Go build, vet, and test in the `test` job of `.github/workflows/pr.yml`, plus `bash scripts/pi/self-test.sh`. `scripts/check.sh` is the markdown lint, spell check, link check, and shellcheck. It needs Node (`npx`), [typos](https://github.com/crate-ci/typos), [lychee](https://github.com/lycheeverse/lychee), and [shellcheck](https://github.com/koalaman/shellcheck).
 
 Agents follow [AGENTS.md](AGENTS.md). This repository is under the MIT License in `LICENSE`.
