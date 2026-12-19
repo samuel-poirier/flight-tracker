@@ -204,7 +204,7 @@ function fitProbe(vw, vh) {
       bad.push({ kind: "scroll-missing" });
     } else {
       const buttons = [["up", up], ["down", down]];
-      const content = document.querySelectorAll(".pairing, .earlier, .later, .empty, header.top, .nav-btn, .home-chip, .month-label, .p-when, .p-route, .status, .iata, .lab, .leg-meta, .leg-time, .leg-wait, .mini, .layover");
+      const content = document.querySelectorAll(".pairing, .earlier, .later, .empty, .rail, .rail-item, .month-head, .month-btn, .p-when, .p-route, .status, .iata, .lab, .leg-meta, .leg-time, .leg-wait, .mini, .layover");
       for (const pair of buttons) {
         const name = pair[0];
         const btn = pair[1];

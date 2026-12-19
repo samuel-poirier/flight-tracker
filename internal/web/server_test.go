@@ -86,7 +86,7 @@ func TestBoardAndAPI(t *testing.T) {
 		"font-size: var(--text-body)",
 		"font-size: var(--text-floor)",
 		"touch-action: pan-y",
-		"min-height: 48px",
+		"min-height: 88px",
 		"--text-key: 40px",
 		"--text-body: 24px",
 		"--text-floor: 20px",
@@ -273,7 +273,7 @@ func TestPairingViews(t *testing.T) {
 	for _, want := range []string{
 		"Avery · Month",
 		"<strong>YUL</strong>",
-		"Next flights",
+		">Next<",
 		"Timeline",
 		"is-active",
 		"YUL–MIA–YUL",
@@ -505,7 +505,7 @@ func TestSettingsTab(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(body, "· Settings</title>") {
 		t.Fatalf("settings status=%d", rec.Code)
 	}
-	if !strings.Contains(body, `class="nav-btn is-active" href="/settings"`) {
+	if !strings.Contains(body, `href="/settings" aria-current="page"`) {
 		t.Error("Settings tab is not marked active on its own page")
 	}
 	if !strings.Contains(body, "YUL") {
@@ -552,5 +552,56 @@ func TestSettingsExitInDesktopMode(t *testing.T) {
 	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
 	if post.Code != http.StatusOK || exits != 1 {
 		t.Fatalf("POST exit status=%d exits=%d", post.Code, exits)
+	}
+}
+
+func TestNavigationRail(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return calendar.ParseDemo(now)
+	}, web.WithExit(func() {}))
+
+	for _, c := range []struct{ path, current string }{
+		{"/", `href="/"`},
+		{"/calendar?month=2026-12", `href="/calendar?month=2026-12"`},
+		{"/timeline", `href="/timeline"`},
+		{"/settings", `href="/settings"`},
+	} {
+		body := get(t, handler, c.path).Body.String()
+		if strings.Count(body, `<nav class="rail"`) != 1 {
+			t.Errorf("%s: want one navigation rail", c.path)
+			continue
+		}
+		if strings.Contains(body, `<header class="top">`) {
+			t.Errorf("%s still draws the top bar", c.path)
+		}
+		if !strings.Contains(body, "body { padding-left: var(--rail); }") || !strings.Contains(body, "--rail: 104px") || strings.Contains(body, "ZgotmplZ") {
+			t.Errorf("%s rail styles did not render", c.path)
+		}
+		start := strings.Index(body, `<nav class="rail"`)
+		rail := body[start : start+strings.Index(body[start:], "</nav>")]
+		for _, want := range []string{`href="/"`, `href="/timeline"`, `href="/settings"`, "<strong>YUL</strong>", ">Next<", ">Month<", ">Timeline<", ">Settings<"} {
+			if !strings.Contains(rail, want) {
+				t.Errorf("%s rail missing %q", c.path, want)
+			}
+		}
+		if strings.Count(rail, `aria-current="page"`) != 1 || !strings.Contains(rail, c.current+` aria-current="page"`) {
+			t.Errorf("%s rail does not mark %s as current", c.path, c.current)
+		}
+		if strings.Contains(rail, "Previous month") {
+			t.Errorf("%s rail holds the month arrows", c.path)
+		}
+	}
+
+	month := get(t, handler, "/calendar?month=2026-12").Body.String()
+	start := strings.Index(month, `class="month-head"`)
+	if start < 0 {
+		t.Fatal("month view has no month header")
+	}
+	head := month[start:]
+	for _, want := range []string{"Dec 2026", `aria-label="Previous month"`, `aria-label="Next month"`, "month=2026-11", "month=2027-01"} {
+		if !strings.Contains(head, want) {
+			t.Errorf("month header missing %q", want)
+		}
 	}
 }

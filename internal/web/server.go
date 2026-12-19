@@ -20,7 +20,23 @@ import (
 //go:embed templates/*.html
 var templateFiles embed.FS
 
-var pageTmpl = template.Must(template.ParseFS(templateFiles, "templates/*.html"))
+var pageTmpl = template.Must(template.New("pages").Funcs(template.FuncMap{"rail": railFor}).ParseFS(templateFiles, "templates/*.html"))
+
+// railView is the left navigation rail every page draws.
+// Active is "next", "calendar", "timeline", or "settings".
+type railView struct {
+	Home      string
+	Active    string
+	MonthHref string
+}
+
+// railFor keeps the Month tab on the month being viewed. Other pages pass "".
+func railFor(home, active, monthHref string) railView {
+	if monthHref == "" {
+		monthHref = "/calendar"
+	}
+	return railView{Home: home, Active: active, MonthHref: monthHref}
+}
 
 type server struct {
 	name string

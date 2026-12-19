@@ -1,0 +1,53 @@
+{{define "rail-style"}}
+    /* The rail is fixed on the left so body stays the one vertical scroller. */
+    body { padding-left: var(--rail); }
+    .rail {
+      position: fixed; inset: 0 auto 0 0; z-index: 5;
+      display: flex; flex-direction: column; gap: 6px;
+      width: var(--rail); padding: 8px 6px;
+      border-right: 1px solid var(--line);
+      background: rgba(12, 16, 22, 0.94);
+    }
+    .rail-home {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 4px 0 10px; margin-bottom: 2px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted); font-size: var(--text-floor); line-height: 1.1;
+    }
+    .rail-home strong { color: var(--gold); font-size: 28px; letter-spacing: 0.06em; }
+    .rail-item {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      min-height: 88px; border-radius: 18px;
+      color: var(--muted); font-family: var(--sans); font-size: var(--text-floor); line-height: 1;
+      white-space: nowrap; text-decoration: none;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .rail-item svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .rail-item:active { background: rgba(230, 179, 90, 0.18); }
+    .rail-item.is-active { color: #10151c; background: var(--gold); }
+    .rail-gap { flex: 1 1 auto; }
+{{end}}
+
+{{define "rail"}}
+<nav class="rail" aria-label="Views">
+  <div class="rail-home" title="Home airport"><span>Home</span><strong>{{.Home}}</strong></div>
+  <a class="rail-item{{if eq .Active "next"}} is-active{{end}}" href="/"{{if eq .Active "next"}} aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.9 0 1.5 1 1.5 2.2V9l7.5 4.5v2L13.5 13v5l2.5 2v1.5L12 20.5l-4 1V20l2.5-2v-5L3 15.5v-2L10.5 9V4.2C10.5 3 11.1 2 12 2Z"/></svg>
+    <span>Next</span>
+  </a>
+  <a class="rail-item{{if eq .Active "calendar"}} is-active{{end}}" href="{{.MonthHref}}"{{if eq .Active "calendar"}} aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    <span>Month</span>
+  </a>
+  <a class="rail-item{{if eq .Active "timeline"}} is-active{{end}}" href="/timeline"{{if eq .Active "timeline"}} aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><path d="M5 8v8M10 6h11M10 18h11M10 12h7"/></svg>
+    <span>Timeline</span>
+  </a>
+  <span class="rail-gap"></span>
+  <a class="rail-item{{if eq .Active "settings"}} is-active{{end}}" href="/settings"{{if eq .Active "settings"}} aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+    <span>Settings</span>
+  </a>
+</nav>
+{{end}}

@@ -79,7 +79,7 @@ Repeating calendar rules are not expanded. Each flight should be its own timed e
 
 ## Pairings
 
-`/` is still the next two flights. `/calendar` is the month. `/timeline` is the list. `/settings` shows the board name and home airport. The header links the four, and shows the home airport. On the month, the timeline, and Settings, about a minute with no tap, click, or key returns to `/`. Settings has an Exit app button only in the desktop window. See [Exit the window](docs/raspberry-pi-desktop.md#exit-the-window).
+`/` is still the next two flights. `/calendar` is the month. `/timeline` is the list. `/settings` shows the board name and home airport. A rail on the left links the four views and shows the home airport. On the month, the month name and the previous and next arrows sit above the grid. On the month, the timeline, and Settings, about a minute with no tap, click, or key returns to `/`. Settings has an Exit app button only in the desktop window. See [Exit the window](docs/raspberry-pi-desktop.md#exit-the-window).
 
 A pairing starts when a flight leaves the home airport and ends on the flight that lands there again. It can have any number of legs. Times and calendar days use America/Toronto.
 
