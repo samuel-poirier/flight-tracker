@@ -196,6 +196,54 @@ else:
     print("done")
 PY
 )
+  if [[ "${need}" == "bottom" && ( "${open}" == "/timeline" || "${open}" == /timeline\?* ) ]]; then
+    for _ in $(seq 1 40); do
+      if grep -q '"tag":"down"' "${log}"; then
+        break
+      fi
+      sleep 0.25
+    done
+    if ! grep -q '"tag":"down"' "${log}"; then
+      echo "${name} webview did not report the Down-button scroll" >&2
+      exit 1
+    fi
+    if grep -q '"tag":"down"' "${log}"; then
+      local down="${name%.png}-scroll-down.png"
+      xwd -display "${display}" -root -silent | convert xwd:- "${out}/${down}"
+      size=$(identify -format "%wx%h" "${out}/${down}")
+      if [[ "${size}" != "1024x600" ]]; then
+        echo "${down} is ${size}, want 1024x600" >&2
+        exit 1
+      fi
+      python3 - "${log}" down "${down}" <<'PY'
+import json, pathlib, sys
+log, tag, name = sys.argv[1:]
+text = pathlib.Path(log).read_text(errors="replace")
+report = None
+for line in text.splitlines():
+    if "fit-probe " not in line:
+        continue
+    raw = line.split("fit-probe ", 1)[1].strip()
+    try:
+        item = json.loads(raw)
+    except json.JSONDecodeError:
+        continue
+    if item.get("tag") == tag:
+        report = item
+if report is None:
+    print(f"{name} webview sent no {tag} measurement", file=sys.stderr)
+    sys.exit(1)
+bad = report.get("bad") or []
+width = report.get("scrollWidth", 0)
+if bad or width > 1024:
+    print(f"{name} webview fails {width}x{report.get('scrollHeight')}", file=sys.stderr)
+    for problem in bad[:12]:
+        print(" ", json.dumps(problem, separators=(",", ":")), file=sys.stderr)
+    sys.exit(1)
+print(f"{name} webview readable {width}x{report.get('scrollHeight')}", file=sys.stderr)
+PY
+    fi
+  fi
   if [[ "${need}" == "bottom" ]]; then
     for _ in $(seq 1 40); do
       if grep -q '"tag":"bottom"' "${log}"; then

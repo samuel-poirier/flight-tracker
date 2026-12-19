@@ -36,11 +36,19 @@ const fitProbeSend = `(function () {
   function run() {
     send("top");
     var scroller = fitScroller();
+    var down = document.querySelector("[data-scroll-down]");
+    var timeline = /timeline/i.test(document.title);
+    if (timeline && down && scroller.scrollHeight > scroller.clientHeight + 1) {
+      setTimeout(function () {
+        down.click();
+        setTimeout(function () { send("down"); }, 800);
+      }, 1600);
+    }
     if (scroller.scrollHeight > scroller.clientHeight + 1) {
       setTimeout(function () {
         scroller.scrollTop = scroller.scrollHeight;
         setTimeout(function () { send("bottom"); }, 250);
-      }, 2500);
+      }, 3600);
     }
   }
   if (document.readyState === "complete") setTimeout(run, 200);
