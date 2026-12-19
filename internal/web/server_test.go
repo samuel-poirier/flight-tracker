@@ -487,3 +487,67 @@ func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseReco
 	handler.ServeHTTP(rec, req)
 	return rec
 }
+
+func TestSettingsTab(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	load := func(context.Context) ([]ics.Event, error) { return nil, nil }
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, load)
+
+	for _, path := range []string{"/", "/calendar", "/timeline"} {
+		body := get(t, handler, path).Body.String()
+		if !strings.Contains(body, `href="/settings"`) {
+			t.Errorf("%s has no Settings tab", path)
+		}
+	}
+
+	rec := get(t, handler, "/settings")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "· Settings</title>") {
+		t.Fatalf("settings status=%d", rec.Code)
+	}
+	if !strings.Contains(body, `class="nav-btn is-active" href="/settings"`) {
+		t.Error("Settings tab is not marked active on its own page")
+	}
+	if !strings.Contains(body, "YUL") {
+		t.Error("settings does not show the home airport")
+	}
+	if strings.Contains(body, "Exit app") || strings.Contains(body, "/settings/exit") {
+		t.Error("server build offered an exit button")
+	}
+	post := httptest.NewRecorder()
+	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
+	if post.Code == http.StatusOK || post.Code == http.StatusSeeOther {
+		t.Fatalf("server build accepted exit: %d", post.Code)
+	}
+}
+
+func TestSettingsExitInDesktopMode(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	load := func(context.Context) ([]ics.Event, error) { return nil, nil }
+	exits := 0
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, load, web.WithExit(func() { exits++ }))
+
+	body := get(t, handler, "/settings").Body.String()
+	if !strings.Contains(body, "Exit app") || !strings.Contains(body, `href="/settings?confirm=exit"`) {
+		t.Fatal("desktop settings has no Exit app button")
+	}
+	if strings.Contains(body, `action="/settings/exit"`) {
+		t.Fatal("exit runs without a confirm step")
+	}
+
+	confirm := get(t, handler, "/settings?confirm=exit").Body.String()
+	for _, want := range []string{`method="post"`, `action="/settings/exit"`, `href="/settings"`} {
+		if !strings.Contains(confirm, want) {
+			t.Errorf("confirm step missing %q", want)
+		}
+	}
+
+	if rec := get(t, handler, "/settings/exit"); rec.Code == http.StatusOK || exits != 0 {
+		t.Fatalf("GET exit status=%d exits=%d", rec.Code, exits)
+	}
+	post := httptest.NewRecorder()
+	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
+	if post.Code != http.StatusOK || exits != 1 {
+		t.Fatalf("POST exit status=%d exits=%d", post.Code, exits)
+	}
+}

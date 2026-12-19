@@ -229,6 +229,7 @@
         {{if .Stamp}}{{if .Prev}}<a class="nav-btn icon" href="{{.Prev}}" aria-label="Previous month">‹</a>{{end}}<span class="nav-btn month-label">{{.Stamp}}</span>{{if .Next}}<a class="nav-btn icon" href="{{.Next}}" aria-label="Next month">›</a>{{end}}{{end}}
         <a class="nav-btn{{if eq .View "calendar"}} is-active{{end}}" href="{{.MonthHref}}">Month</a>
         <a class="nav-btn{{if eq .View "timeline"}} is-active{{end}}" href="/timeline">Timeline</a>
+        <a class="nav-btn" href="/settings">Settings</a>
       </nav>
     </header>
     {{if .Error}}

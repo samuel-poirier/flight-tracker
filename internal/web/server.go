@@ -27,6 +27,7 @@ type server struct {
 	home string
 	now  func() time.Time
 	load func(context.Context) ([]ics.Event, error)
+	exit func()
 }
 
 type card struct {
@@ -83,7 +84,7 @@ type apiFlight struct {
 // name is the heading. A blank name uses "Flights".
 // home is the airport pairings leave and return to. A blank home uses YUL.
 // load errors are replaced with a fixed sentence so a secret calendar URL cannot leak into the page.
-func New(name, home string, now func() time.Time, load func(context.Context) ([]ics.Event, error)) http.Handler {
+func New(name, home string, now func() time.Time, load func(context.Context) ([]ics.Event, error), opts ...Option) http.Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -96,11 +97,18 @@ func New(name, home string, now func() time.Time, load func(context.Context) ([]
 		home = "YUL"
 	}
 	s := &server{name: name, home: home, now: now, load: load}
+	for _, opt := range opts {
+		opt(s)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /api/flights", s.api)
 	mux.HandleFunc("GET /calendar", s.calendar)
 	mux.HandleFunc("GET /timeline", s.timeline)
+	mux.HandleFunc("GET /settings", s.settings)
+	if s.exit != nil {
+		mux.HandleFunc("POST /settings/exit", s.exitApp)
+	}
 	mux.HandleFunc("GET /{$}", s.page)
 	return mux
 }

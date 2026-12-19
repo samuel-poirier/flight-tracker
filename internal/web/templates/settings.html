@@ -1,0 +1,144 @@
+{{define "settings"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#10151c">
+  <meta name="color-scheme" content="dark">
+  <title>{{.Name}} · Settings</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10151c;
+      --ink: #f4f1ea;
+      --muted: #b7c0cc;
+      --gold: #e6b35a;
+      --warn: #e08a6a;
+      --line: rgba(244, 241, 234, 0.14);
+      --card: #1b232e;
+      --sans: "Segoe UI", "Liberation Sans", "Nimbus Sans", "DejaVu Sans", sans-serif;
+      --serif: Palatino, "Palatino Linotype", "Liberation Serif", "DejaVu Serif", serif;
+      --text-floor: 20px;
+      --text-body: 24px;
+      --text-key: 40px;
+    }
+    * { box-sizing: border-box; }
+    html { height: 100%; overflow: hidden; touch-action: pan-y; }
+    body {
+      height: 100%;
+      margin: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      user-select: none;
+      -webkit-user-select: none;
+      scrollbar-width: none;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: var(--text-body);
+      background:
+        radial-gradient(980px 460px at 0% -12%, rgba(230, 179, 90, 0.18), transparent 58%),
+        radial-gradient(760px 420px at 100% -8%, rgba(125, 222, 200, 0.14), transparent 52%),
+        var(--bg);
+    }
+    body::-webkit-scrollbar { width: 0; height: 0; }
+    img, svg { -webkit-user-drag: none; }
+    a, button { touch-action: pan-y; }
+    .wrap { width: 100%; padding: 4px 10px 10px; }
+    header.top { display: flex; align-items: center; height: 52px; margin: 0 0 12px; }
+    .chrome { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; }
+    .home-chip, .nav-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 48px; min-width: 48px; padding: 0 16px;
+      border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
+      font-family: var(--sans); font-size: var(--text-floor);
+      background: rgba(27, 35, 46, 0.72); text-decoration: none;
+    }
+    .home-chip { color: var(--muted); }
+    .home-chip strong { color: var(--ink); letter-spacing: 0.06em; }
+    .home-icon { width: 22px; height: 22px; fill: none; stroke: var(--gold); stroke-width: 1.7; }
+    .nav-btn.is-active { border-color: rgba(230, 179, 90, 0.7); color: var(--gold); background: rgba(230, 179, 90, 0.14); }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .panel {
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 20px 20px;
+      border: 1px solid var(--line); border-radius: 22px; background: var(--card);
+    }
+    .panel h2 {
+      margin: 0; color: var(--gold); font-size: var(--text-floor); font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    dl { margin: 0; display: grid; gap: 10px; }
+    dt { color: var(--muted); font-size: var(--text-floor); }
+    dd { margin: 0; font-size: var(--text-key); line-height: 1.1; overflow-wrap: anywhere; }
+    .note { margin: 0; color: var(--muted); font-size: var(--text-floor); line-height: 1.35; }
+    .actions { display: flex; gap: 16px; flex-wrap: wrap; margin-top: auto; }
+    form { margin: 0; }
+    .big-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 160px; min-height: 72px; padding: 0 28px; margin: 0;
+      border: 2px solid var(--line); border-radius: 20px;
+      color: var(--ink); background: rgba(27, 35, 46, 0.72);
+      font-family: var(--sans); font-size: var(--text-body); font-weight: 700;
+      text-decoration: none; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .big-btn.is-exit { border-color: var(--warn); color: var(--warn); }
+    .big-btn.is-exit:active { background: rgba(224, 138, 106, 0.22); }
+    .big-btn.is-danger { border-color: var(--warn); color: #10151c; background: var(--warn); }
+    .closing { grid-column: 1 / -1; text-align: center; padding: 48px 20px; }
+    .closing h2 { font-family: var(--serif); font-size: var(--text-key); font-weight: 500; color: var(--ink); letter-spacing: 0; text-transform: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <nav class="chrome" aria-label="Views">
+        <div class="home-chip" title="Home airport"><svg class="home-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.2 8 3.2l5.5 5V13a1 1 0 0 1-1 1H9.2v-3.2H6.8V14H3.5a1 1 0 0 1-1-1Z"/></svg><span>Home <strong>{{.Home}}</strong></span></div>
+        <a class="nav-btn" href="/">Next flights</a>
+        <a class="nav-btn" href="/calendar">Month</a>
+        <a class="nav-btn" href="/timeline">Timeline</a>
+        <a class="nav-btn is-active" href="/settings">Settings</a>
+      </nav>
+    </header>
+    <main>
+      {{if .Closing}}
+      <section class="panel closing">
+        <h2>Closing the flight tracker…</h2>
+      </section>
+      {{else}}
+      <section class="panel">
+        <h2>Board</h2>
+        <dl>
+          <div><dt>Name</dt><dd>{{.Name}}</dd></div>
+          <div><dt>Home airport</dt><dd>{{.Home}}</dd></div>
+        </dl>
+        <p class="note">Set these with --name and --home, or FLIGHT_TRACKER_NAME and FLIGHT_TRACKER_HOME.</p>
+      </section>
+      <section class="panel">
+        <h2>App</h2>
+        {{if .Confirm}}
+        <p class="note">Close the flight tracker window? It starts again at the next login.</p>
+        <div class="actions">
+          <a class="big-btn" href="/settings">Cancel</a>
+          <form method="post" action="/settings/exit"><button type="submit" class="big-btn is-danger">Exit app</button></form>
+        </div>
+        {{else if .CanExit}}
+        <p class="note">Close the full-screen window and return to the desktop.</p>
+        <div class="actions">
+          <a class="big-btn is-exit" href="/settings?confirm=exit">Exit app</a>
+        </div>
+        {{else}}
+        <p class="note">This board is served to a browser. Close the browser tab to leave it.</p>
+        {{end}}
+      </section>
+      {{end}}
+    </main>
+  </div>
+</body>
+</html>
+{{end}}
