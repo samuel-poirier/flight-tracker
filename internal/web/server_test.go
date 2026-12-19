@@ -327,14 +327,32 @@ func TestPairingViews(t *testing.T) {
 		"Delayed 45m",
 		"412", "791", "780",
 		"08:10", "09:25", "11:50", "17:15", "19:40", "00:55&#43;1",
-		"is-selected",
+		`class="overlay"`,
+		`data-overlay`,
+		`role="dialog"`,
+		`aria-modal="true"`,
 		"aria-label=\"Close\"",
+		"Escape",
+		`type="button"`,
+		`data-scroll-up`,
+		`data-scroll-down`,
+		`aria-label="Scroll pairing up"`,
+		`aria-label="Scroll pairing down"`,
+		`class="view-sheet"`,
 		"2 nights",
 		"Los Angeles",
 		"Home",
 	} {
 		if !strings.Contains(sheet, want) {
 			t.Errorf("sheet missing %q", want)
+		}
+	}
+	if strings.Contains(sheet, `class="cal"`) {
+		t.Error("selected calendar should replace the month grid with the overlay")
+	}
+	for _, absent := range []string{`class="overlay"`, `role="dialog"`, `class="scroll-btn"`, "Scroll pairing"} {
+		if strings.Contains(body, absent) {
+			t.Errorf("plain calendar should not contain %q", absent)
 		}
 	}
 
