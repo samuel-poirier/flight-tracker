@@ -419,6 +419,49 @@ func TestPairingViews(t *testing.T) {
 	}
 }
 
+func TestTimelineScrollButtons(t *testing.T) {
+	loc, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, loc)
+	events, err := calendar.ParseDemo(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return events, nil
+	})
+
+	timeline := get(t, handler, "/timeline").Body.String()
+	for _, want := range []string{
+		`type="button"`,
+		`aria-label="Scroll timeline up"`,
+		`aria-label="Scroll timeline down"`,
+		`data-scroll-up`,
+		`data-scroll-down`,
+	} {
+		if !strings.Contains(timeline, want) {
+			t.Errorf("timeline missing %q", want)
+		}
+	}
+
+	for _, path := range []string{"/", "/calendar"} {
+		body := get(t, handler, path).Body.String()
+		if strings.Contains(body, "Scroll timeline up") || strings.Contains(body, "Scroll timeline down") {
+			t.Errorf("%s showed timeline scroll buttons", path)
+		}
+	}
+
+	empty := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return nil, nil
+	})
+	emptyBody := get(t, empty, "/timeline").Body.String()
+	if !strings.Contains(emptyBody, `aria-label="Scroll timeline up"`) || !strings.Contains(emptyBody, `aria-label="Scroll timeline down"`) {
+		t.Fatal("empty timeline hid the scroll buttons")
+	}
+}
+
 func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
