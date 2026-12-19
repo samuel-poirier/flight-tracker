@@ -85,7 +85,7 @@ A pairing starts when a flight leaves the home airport and ends on the flight th
 
 The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar for the legs. The page scrolls vertically when the month or the sheet is taller than the screen.
 
-The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open.
+The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open. Large Up and Down buttons sit on the right of the Timeline and page the list when a drag is awkward.
 
 How flights are grouped:
 
