@@ -52,7 +52,24 @@
     body::-webkit-scrollbar { width: 0; height: 0; }
     img, svg { -webkit-user-drag: none; }
     a, button { touch-action: pan-y; }
+    .scroll-rail {
+      position: fixed; right: 8px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 12px; z-index: 4;
+    }
+    .scroll-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 80px; height: 80px; padding: 0; margin: 0;
+      border: 2px solid var(--gold); border-radius: 20px;
+      color: var(--gold); background: #1b232e;
+      touch-action: manipulation; cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scroll-btn svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .scroll-btn:active:not(:disabled) { background: rgba(230, 179, 90, 0.28); }
+    .scroll-btn:disabled { opacity: 0.38; border-color: var(--line); color: var(--muted); cursor: default; }
     .shell { display: flex; flex-direction: column; min-height: 100%; padding: 6px 10px 8px; }
+    .view-timeline .shell { padding-right: 100px; }
     .top { display: flex; align-items: center; min-height: 52px; height: 56px; margin: 0 0 6px; }
     .chrome { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
     .home-chip, .nav-btn, .close {
@@ -201,7 +218,7 @@
     .bar.is-narrow .pill { display: none; }
   </style>
 </head>
-<body>
+<body{{if eq .View "timeline"}} class="view-timeline"{{end}}>
   <div class="shell">
     <header class="top">
       <nav class="chrome" aria-label="Views">
@@ -256,6 +273,14 @@
       {{end}}
       {{if .Later}}<a class="later" href="{{.Later.Href}}">{{.Later.Text}}</a>{{end}}
       {{if .Empty}}<section class="empty"><h2>No pairings this month</h2><p>Flights that leave {{.Home}} and come back will show up here.</p></section>{{end}}
+    </div>
+    <div class="scroll-rail" role="group" aria-label="Timeline scroll">
+      <button type="button" class="scroll-btn" data-scroll-up aria-label="Scroll timeline up" disabled aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5 12 8.5l6 6"/></svg>
+      </button>
+      <button type="button" class="scroll-btn" data-scroll-down aria-label="Scroll timeline down" aria-disabled="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5l6-6"/></svg>
+      </button>
     </div>
     {{else}}
     <div class="cal" data-swipe data-prev="{{.Prev}}" data-next="{{.Next}}">
@@ -316,6 +341,33 @@
         var href = dx < 0 ? el.getAttribute("data-next") : el.getAttribute("data-prev");
         if (href) location.assign(href);
       }, {passive: true});
+    })();
+    (function () {
+      var up = document.querySelector("[data-scroll-up]");
+      var down = document.querySelector("[data-scroll-down]");
+      if (!up || !down) return;
+      function scroller() { return document.body; }
+      function step() { return Math.round(scroller().clientHeight * 0.7); }
+      function setDisabled(btn, off) {
+        btn.disabled = off;
+        btn.setAttribute("aria-disabled", off ? "true" : "false");
+      }
+      function sync() {
+        var el = scroller();
+        var max = el.scrollHeight - el.clientHeight;
+        var atTop = el.scrollTop <= 0;
+        var atBottom = max <= 1 || el.scrollTop >= max - 1;
+        setDisabled(up, atTop);
+        setDisabled(down, atBottom);
+      }
+      function go(dir) {
+        scroller().scrollBy({ top: dir * step(), left: 0, behavior: "smooth" });
+      }
+      up.addEventListener("click", function () { if (!up.disabled) go(-1); });
+      down.addEventListener("click", function () { if (!down.disabled) go(1); });
+      scroller().addEventListener("scroll", sync, {passive: true});
+      window.addEventListener("resize", sync);
+      sync();
     })();
   </script>
 </body>
