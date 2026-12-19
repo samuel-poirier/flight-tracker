@@ -45,7 +45,7 @@ The type is set for reading across the room, in CSS pixels:
 
 The page has one compact bar, about 52 pixels tall, with the home airport and the view controls. The board name and the old subtitle are not drawn. Next flights keeps both cards inside the 600 pixel height. Each card puts the flight on the left and a 160 pixel QR code, about 64 mm, on the right. Month and Timeline can be taller than the panel. One finger scrolls them. Timeline and the pairing overlay each keep two 80 by 80 pixel Up and Down buttons on the right. A tap moves the page by about 70 percent of the panel height. Both views reserve a right-hand gutter so those buttons do not cover a pairing, a leg label, a timestamp, or a header control. A timeline trip of two or more legs is drawn one leg per row, so flight numbers, times, and layover labels stay on one line beside that gutter. A one-leg trip stays on a single horizontal track.
 
-Touch is the way to move around. The page has one vertical scroller (`touch-action: pan-y` on `html` and `body`), `overscroll-behavior: contain`, and `user-select: none`. Controls are at least 48 by 48 CSS pixels: the nav pills, the month arrows, the pairing bars, the sheet close control, the timeline rows, the Timeline scroll buttons, and the pairing overlay scroll buttons. A horizontal swipe on the month grid still changes the month. There is no control that works only on hover or with the mouse wheel. The scrollbar is hidden; scrolling still works.
+Touch is the way to move around. The page has one vertical scroller (`touch-action: pan-y` on `html` and `body`), `overscroll-behavior: contain`, and `user-select: none`. Controls are at least 48 by 48 CSS pixels: the nav pills, the month arrows, the pairing bars, the sheet close control, the timeline rows, the Timeline scroll buttons, the pairing overlay scroll buttons, and the Settings buttons. Exit app and Cancel are 72 pixels tall. A horizontal swipe on the month grid still changes the month. There is no control that works only on hover or with the mouse wheel. The scrollbar is hidden; scrolling still works.
 
 The frameless window does not use `--wails-draggable`, so a touch does not drag the window. Wails only starts a window drag when an element sets that property to `drag`, and the board never does. The production build leaves the WebKit context menu off. That does not block scrolling. GPU policy stays on demand (`WebviewGpuPolicyOnDemand`).
 
@@ -66,6 +66,12 @@ Use the output name `xrandr` prints. A rotated panel needs the same rotation on 
 ```bash
 bash scripts/check_fit_1024x600.sh /tmp/fit-1024x600
 ```
+
+## Exit the window
+
+The window is full screen and has no title bar, so it has no close control of its own. Open **Settings** in the header and tap **Exit app**. A second screen asks to confirm, with **Cancel** and **Exit app** apart, so a stray tap does not close the board. Confirming calls Wails `runtime.Quit` and the process exits. The autostart entry opens it again at the next login, or run `/usr/local/bin/flight-tracker-desktop-session`.
+
+Only the desktop window has this button. The headless server shows Settings without it, and it does not serve `POST /settings/exit`, so a browser on the network cannot stop the server.
 
 ## Packages
 

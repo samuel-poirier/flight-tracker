@@ -139,6 +139,21 @@
       {{end}}
     </main>
   </div>
+  {{if not .Closing}}
+  <script>
+    (function () {
+      var idle = 60000;
+      var timer;
+      function arm() {
+        clearTimeout(timer);
+        timer = setTimeout(function () { location.assign("/"); }, idle);
+      }
+      document.addEventListener("pointerdown", arm, {passive: true});
+      document.addEventListener("keydown", arm);
+      arm();
+    })();
+  </script>
+  {{end}}
 </body>
 </html>
 {{end}}

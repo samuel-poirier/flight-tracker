@@ -514,6 +514,9 @@ func TestSettingsTab(t *testing.T) {
 	if strings.Contains(body, "Exit app") || strings.Contains(body, "/settings/exit") {
 		t.Error("server build offered an exit button")
 	}
+	if !strings.Contains(body, "60000") || !strings.Contains(body, `location.assign("/")`) {
+		t.Error("settings does not return to Next flights when idle")
+	}
 	post := httptest.NewRecorder()
 	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
 	if post.Code == http.StatusOK || post.Code == http.StatusSeeOther {
