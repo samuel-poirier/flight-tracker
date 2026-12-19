@@ -411,7 +411,7 @@ func rowViewFor(home string, now time.Time, group pairing.Pairing, index int, se
 		StatusClass: stateClass(state),
 		Href:        href,
 		Track:       trackParts(home, group),
-		Stacked:     len(group.Legs) >= 3,
+		Stacked:     len(group.Legs) >= 2,
 		Lines:       lineViews(home, group),
 	}
 	if selected {

@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // The desktop tag keeps this file out of an ordinary go test. The Linux
@@ -15,7 +16,7 @@ import (
 // the dev build can start an HTTP server. This process serves the board
 // through Wails' in-process asset handler and does not listen.
 func main() {
-	if err := start(os.Args[1:], os.Getenv, wails.Run); err != nil {
+	if err := start(os.Args[1:], os.Getenv, wails.Run, runtime.Quit); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

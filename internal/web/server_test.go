@@ -86,7 +86,7 @@ func TestBoardAndAPI(t *testing.T) {
 		"font-size: var(--text-body)",
 		"font-size: var(--text-floor)",
 		"touch-action: pan-y",
-		"min-height: 48px",
+		"min-height: 88px",
 		"--text-key: 40px",
 		"--text-body: 24px",
 		"--text-floor: 20px",
@@ -273,7 +273,7 @@ func TestPairingViews(t *testing.T) {
 	for _, want := range []string{
 		"Avery · Month",
 		"<strong>YUL</strong>",
-		"Next flights",
+		">Next<",
 		"Timeline",
 		"is-active",
 		"YUL–MIA–YUL",
@@ -327,14 +327,32 @@ func TestPairingViews(t *testing.T) {
 		"Delayed 45m",
 		"412", "791", "780",
 		"08:10", "09:25", "11:50", "17:15", "19:40", "00:55&#43;1",
-		"is-selected",
+		`class="overlay"`,
+		`data-overlay`,
+		`role="dialog"`,
+		`aria-modal="true"`,
 		"aria-label=\"Close\"",
+		"Escape",
+		`type="button"`,
+		`data-scroll-up`,
+		`data-scroll-down`,
+		`aria-label="Scroll pairing up"`,
+		`aria-label="Scroll pairing down"`,
+		`class="view-sheet"`,
 		"2 nights",
 		"Los Angeles",
 		"Home",
 	} {
 		if !strings.Contains(sheet, want) {
 			t.Errorf("sheet missing %q", want)
+		}
+	}
+	if strings.Contains(sheet, `class="cal"`) {
+		t.Error("selected calendar should replace the month grid with the overlay")
+	}
+	for _, absent := range []string{`class="overlay"`, `role="dialog"`, `class="scroll-btn"`, "Scroll pairing"} {
+		if strings.Contains(body, absent) {
+			t.Errorf("plain calendar should not contain %q", absent)
 		}
 	}
 
@@ -419,10 +437,171 @@ func TestPairingViews(t *testing.T) {
 	}
 }
 
+func TestTimelineScrollButtons(t *testing.T) {
+	loc, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, loc)
+	events, err := calendar.ParseDemo(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return events, nil
+	})
+
+	timeline := get(t, handler, "/timeline").Body.String()
+	for _, want := range []string{
+		`type="button"`,
+		`aria-label="Scroll timeline up"`,
+		`aria-label="Scroll timeline down"`,
+		`data-scroll-up`,
+		`data-scroll-down`,
+	} {
+		if !strings.Contains(timeline, want) {
+			t.Errorf("timeline missing %q", want)
+		}
+	}
+
+	for _, path := range []string{"/", "/calendar"} {
+		body := get(t, handler, path).Body.String()
+		if strings.Contains(body, "Scroll timeline up") || strings.Contains(body, "Scroll timeline down") {
+			t.Errorf("%s showed timeline scroll buttons", path)
+		}
+	}
+
+	empty := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return nil, nil
+	})
+	emptyBody := get(t, empty, "/timeline").Body.String()
+	if !strings.Contains(emptyBody, `aria-label="Scroll timeline up"`) || !strings.Contains(emptyBody, `aria-label="Scroll timeline down"`) {
+		t.Fatal("empty timeline hid the scroll buttons")
+	}
+}
+
 func get(t *testing.T, handler http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	return rec
+}
+
+func TestSettingsTab(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	load := func(context.Context) ([]ics.Event, error) { return nil, nil }
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, load)
+
+	for _, path := range []string{"/", "/calendar", "/timeline"} {
+		body := get(t, handler, path).Body.String()
+		if !strings.Contains(body, `href="/settings"`) {
+			t.Errorf("%s has no Settings tab", path)
+		}
+	}
+
+	rec := get(t, handler, "/settings")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "· Settings</title>") {
+		t.Fatalf("settings status=%d", rec.Code)
+	}
+	if !strings.Contains(body, `href="/settings" aria-current="page"`) {
+		t.Error("Settings tab is not marked active on its own page")
+	}
+	if !strings.Contains(body, "YUL") {
+		t.Error("settings does not show the home airport")
+	}
+	if strings.Contains(body, "Exit app") || strings.Contains(body, "/settings/exit") {
+		t.Error("server build offered an exit button")
+	}
+	if !strings.Contains(body, "60000") || !strings.Contains(body, `location.assign("/")`) {
+		t.Error("settings does not return to Next flights when idle")
+	}
+	post := httptest.NewRecorder()
+	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
+	if post.Code == http.StatusOK || post.Code == http.StatusSeeOther {
+		t.Fatalf("server build accepted exit: %d", post.Code)
+	}
+}
+
+func TestSettingsExitInDesktopMode(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	load := func(context.Context) ([]ics.Event, error) { return nil, nil }
+	exits := 0
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, load, web.WithExit(func() { exits++ }))
+
+	body := get(t, handler, "/settings").Body.String()
+	if !strings.Contains(body, "Exit app") || !strings.Contains(body, `href="/settings?confirm=exit"`) {
+		t.Fatal("desktop settings has no Exit app button")
+	}
+	if strings.Contains(body, `action="/settings/exit"`) {
+		t.Fatal("exit runs without a confirm step")
+	}
+
+	confirm := get(t, handler, "/settings?confirm=exit").Body.String()
+	for _, want := range []string{`method="post"`, `action="/settings/exit"`, `href="/settings"`} {
+		if !strings.Contains(confirm, want) {
+			t.Errorf("confirm step missing %q", want)
+		}
+	}
+
+	if rec := get(t, handler, "/settings/exit"); rec.Code == http.StatusOK || exits != 0 {
+		t.Fatalf("GET exit status=%d exits=%d", rec.Code, exits)
+	}
+	post := httptest.NewRecorder()
+	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
+	if post.Code != http.StatusOK || exits != 1 {
+		t.Fatalf("POST exit status=%d exits=%d", post.Code, exits)
+	}
+}
+
+func TestNavigationRail(t *testing.T) {
+	now := time.Date(2026, time.December, 2, 15, 0, 0, 0, time.UTC)
+	handler := web.New("Avery", "YUL", func() time.Time { return now }, func(context.Context) ([]ics.Event, error) {
+		return calendar.ParseDemo(now)
+	}, web.WithExit(func() {}))
+
+	for _, c := range []struct{ path, current string }{
+		{"/", `href="/"`},
+		{"/calendar?month=2026-12", `href="/calendar?month=2026-12"`},
+		{"/timeline", `href="/timeline"`},
+		{"/settings", `href="/settings"`},
+	} {
+		body := get(t, handler, c.path).Body.String()
+		if strings.Count(body, `<nav class="rail"`) != 1 {
+			t.Errorf("%s: want one navigation rail", c.path)
+			continue
+		}
+		if strings.Contains(body, `<header class="top">`) {
+			t.Errorf("%s still draws the top bar", c.path)
+		}
+		if !strings.Contains(body, "body { padding-left: var(--rail); }") || !strings.Contains(body, "--rail: 104px") || strings.Contains(body, "ZgotmplZ") {
+			t.Errorf("%s rail styles did not render", c.path)
+		}
+		start := strings.Index(body, `<nav class="rail"`)
+		rail := body[start : start+strings.Index(body[start:], "</nav>")]
+		for _, want := range []string{`href="/"`, `href="/timeline"`, `href="/settings"`, "<strong>YUL</strong>", ">Next<", ">Month<", ">Timeline<", ">Settings<"} {
+			if !strings.Contains(rail, want) {
+				t.Errorf("%s rail missing %q", c.path, want)
+			}
+		}
+		if strings.Count(rail, `aria-current="page"`) != 1 || !strings.Contains(rail, c.current+` aria-current="page"`) {
+			t.Errorf("%s rail does not mark %s as current", c.path, c.current)
+		}
+		if strings.Contains(rail, "Previous month") {
+			t.Errorf("%s rail holds the month arrows", c.path)
+		}
+	}
+
+	month := get(t, handler, "/calendar?month=2026-12").Body.String()
+	start := strings.Index(month, `class="month-head"`)
+	if start < 0 {
+		t.Fatal("month view has no month header")
+	}
+	head := month[start:]
+	for _, want := range []string{"Dec 2026", `aria-label="Previous month"`, `aria-label="Next month"`, "month=2026-11", "month=2027-01"} {
+		if !strings.Contains(head, want) {
+			t.Errorf("month header missing %q", want)
+		}
+	}
 }

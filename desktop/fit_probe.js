@@ -198,6 +198,56 @@ function fitProbe(vw, vh) {
         }
       }
     }
+    const up = document.querySelector("[data-scroll-up]");
+    const down = document.querySelector("[data-scroll-down]");
+    if (!up || !down) {
+      bad.push({ kind: "scroll-missing" });
+    } else {
+      const buttons = [["up", up], ["down", down]];
+      const content = document.querySelectorAll(".pairing, .earlier, .later, .empty, .rail, .rail-item, .month-head, .month-btn, .p-when, .p-route, .status, .iata, .lab, .leg-meta, .leg-time, .leg-wait, .mini, .layover");
+      for (const pair of buttons) {
+        const name = pair[0];
+        const btn = pair[1];
+        const rect = btn.getBoundingClientRect();
+        const style = getComputedStyle(btn);
+        if (style.display === "none" || style.visibility === "hidden") {
+          bad.push({ kind: "scroll-hidden", name: name });
+        }
+        if (rect.width < 64 || rect.height < 64) {
+          bad.push({ kind: "scroll-size", name: name, width: Math.round(rect.width), height: Math.round(rect.height) });
+        }
+        if (rect.left < vw * 0.7 || rect.right > vw + 1 || rect.top < -1 || rect.bottom > vh + 1) {
+          bad.push({
+            kind: "scroll-place",
+            name: name,
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            top: Math.round(rect.top),
+            bottom: Math.round(rect.bottom)
+          });
+        }
+        for (const el of content) {
+          if (btn.contains(el) || el.contains(btn)) continue;
+          const box = el.getBoundingClientRect();
+          if (box.width < 1 || box.height < 1) continue;
+          if (hits(rect, box)) {
+            bad.push({
+              kind: "scroll-overlap",
+              name: name,
+              className: String(el.className).slice(0, 40),
+              text: (el.textContent || "").trim().slice(0, 24)
+            });
+          }
+        }
+      }
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      const atTop = scroller.scrollTop <= 0;
+      const atBottom = max <= 1 || scroller.scrollTop >= max - 1;
+      if (atTop && !up.disabled) bad.push({ kind: "scroll-up-enabled-at-top", scrollTop: scroller.scrollTop });
+      if (!atTop && max > 1 && up.disabled) bad.push({ kind: "scroll-up-stuck", scrollTop: scroller.scrollTop });
+      if (atBottom && !down.disabled) bad.push({ kind: "scroll-down-enabled-at-end", scrollTop: scroller.scrollTop });
+      if (!atBottom && down.disabled) bad.push({ kind: "scroll-down-stuck", scrollTop: scroller.scrollTop });
+    }
   }
   for (const el of document.querySelectorAll(".week, .sheet, footer, .card, .pairing, .empty")) {
     const why = blocked(el);

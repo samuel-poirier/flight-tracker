@@ -79,13 +79,13 @@ Repeating calendar rules are not expanded. Each flight should be its own timed e
 
 ## Pairings
 
-`/` is still the next two flights. `/calendar` is the month. `/timeline` is the list. The header links the three, and shows the home airport. On the month and the timeline, about a minute with no tap, click, or key returns to `/`.
+`/` is still the next two flights. `/calendar` is the month. `/timeline` is the list. `/settings` shows the board name and home airport. A rail on the left links the four views and shows the home airport. On the month, the month name and the previous and next arrows sit above the grid. On the month, the timeline, and Settings, about a minute with no tap, click, or key returns to `/`. Settings has an Exit app button only in the desktop window. See [Exit the window](docs/raspberry-pi-desktop.md#exit-the-window).
 
 A pairing starts when a flight leaves the home airport and ends on the flight that lands there again. It can have any number of legs. Times and calendar days use America/Toronto.
 
-The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar for the legs. The page scrolls vertically when the month or the sheet is taller than the screen.
+The month grid starts on Monday. Each pairing is one bar from the Toronto date it leaves until the Toronto date its last flight arrives. A bar that runs past Sunday continues on the next row. Today is marked. Previous and next sit beside Month, and a horizontal swipe changes the month too. Tap a bar and the pairing opens as a fullscreen overlay over the month grid, with the legs, the status, and a Close control at the top; Up and Down buttons on the right edge scroll it, and Escape closes it. The page scrolls vertically when the month or the overlay is taller than the screen.
 
-The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open.
+The timeline draws each pairing as one track. Home is marked at an end that is the home airport. Each leg shows its flight number, Toronto times, and duration. The gap between legs is a layover when both are on the same Toronto date, or a night count when the next leg leaves on a later date. A delayed leg uses its own colour. Tap a pairing for the same leg cards. The badge is Landed, On time, Delayed, or Open. Large Up and Down buttons sit on the right of the Timeline and page the list when a drag is awkward.
 
 How flights are grouped:
 

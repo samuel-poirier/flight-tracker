@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/options"
 )
@@ -44,7 +46,7 @@ func TestDesktopCanOpenAnotherView(t *testing.T) {
 	}, func(opts *options.App) error {
 		got = opts
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +62,7 @@ func TestStartDemoServesTheBoardWithoutListening(t *testing.T) {
 	err := start([]string{"--demo"}, func(string) string { return "" }, func(opts *options.App) error {
 		got = opts
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +96,7 @@ func TestStartHelpDoesNotRun(t *testing.T) {
 	runErr := start([]string{"-h"}, func(string) string { return "" }, func(*options.App) error {
 		called = true
 		return nil
-	})
+	}, nil)
 	_ = w.Close()
 	os.Stdout = old
 	_, _ = io.Copy(&stdout, r)
@@ -111,7 +113,7 @@ func TestStartMissingSourceDoesNotRun(t *testing.T) {
 	err := start(nil, func(string) string { return "" }, func(*options.App) error {
 		called = true
 		return nil
-	})
+	}, nil)
 	if err == nil || called {
 		t.Fatalf("err=%v called=%v", err, called)
 	}
@@ -131,7 +133,7 @@ func TestFitProbeInjectsTheMeasurement(t *testing.T) {
 	}, func(opts *options.App) error {
 		got = opts
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,5 +171,39 @@ func TestDesktopSourceDoesNotListen(t *testing.T) {
 				t.Errorf("%s contains %s", name, bad)
 			}
 		}
+	}
+}
+
+func TestDesktopSettingsExitQuitsTheWindow(t *testing.T) {
+	var got *options.App
+	quit := make(chan context.Context, 1)
+	err := start([]string{"--demo"}, func(string) string { return "" }, func(opts *options.App) error {
+		got = opts
+		return nil
+	}, func(ctx context.Context) { quit <- ctx })
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(context.Background(), struct{}{}, "wails")
+	got.OnStartup(ctx)
+
+	page := httptest.NewRecorder()
+	got.AssetServer.Handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/settings", nil))
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "Exit app") {
+		t.Fatalf("settings=%d without Exit app", page.Code)
+	}
+
+	exit := httptest.NewRecorder()
+	got.AssetServer.Handler.ServeHTTP(exit, httptest.NewRequest(http.MethodPost, "/settings/exit", nil))
+	if exit.Code != http.StatusOK {
+		t.Fatalf("exit=%d", exit.Code)
+	}
+	select {
+	case gotCtx := <-quit:
+		if gotCtx != ctx {
+			t.Fatal("quit did not get the Wails startup context")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("exit did not quit the window")
 	}
 }

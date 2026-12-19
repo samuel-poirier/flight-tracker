@@ -93,6 +93,76 @@ async function scrollTop(client) {
   return reply.result.result.value || 0;
 }
 
+async function evalValue(client, expression) {
+  const reply = await client.send("Runtime.evaluate", {
+    expression,
+    returnByValue: true,
+  });
+  return reply.result.result.value;
+}
+
+async function waitScrollIdle(client, previous) {
+  let last = previous;
+  let stable = 0;
+  for (let i = 0; i < 30; i++) {
+    await sleep(80);
+    const now = await scrollTop(client);
+    if (now === last) {
+      stable += 1;
+      if (stable >= 3 && (now !== previous || i > 10)) return now;
+    } else {
+      stable = 0;
+      last = now;
+    }
+  }
+  return last;
+}
+
+async function clickTimelineScroll(client, outDir, item, value, problems) {
+  if (!/timeline/i.test(value.title || "")) return;
+  const state = await evalValue(client, `(() => {
+    const up = document.querySelector("[data-scroll-up]");
+    const down = document.querySelector("[data-scroll-down]");
+    const scroller = fitScroller();
+    const upBox = up ? up.getBoundingClientRect() : null;
+    const downBox = down ? down.getBoundingClientRect() : null;
+    return {
+      scrollTop: scroller.scrollTop,
+      overflow: scroller.scrollHeight > scroller.clientHeight + 1,
+      upDisabled: !!(up && up.disabled),
+      downDisabled: !!(down && down.disabled),
+      up: upBox && { width: upBox.width, height: upBox.height, left: upBox.left, right: upBox.right },
+      down: downBox && { width: downBox.width, height: downBox.height, left: downBox.left, right: downBox.right }
+    };
+  })()`);
+  if (!state || !state.up || !state.down) {
+    problems.push({ kind: "scroll-missing" });
+    return;
+  }
+  if (state.scrollTop !== 0) problems.push({ kind: "scroll-start", scrollTop: state.scrollTop });
+  if (!state.upDisabled) problems.push({ kind: "scroll-up-enabled-at-top" });
+  if (state.overflow && state.downDisabled) problems.push({ kind: "scroll-down-disabled-at-top" });
+  if (!state.overflow && !state.downDisabled) problems.push({ kind: "scroll-down-enabled-without-overflow" });
+  console.log(`${item.name} buttons up=${Math.round(state.up.width)}x${Math.round(state.up.height)} down=${Math.round(state.down.width)}x${Math.round(state.down.height)} scrollTop=${state.scrollTop}`);
+  if (!state.overflow) return;
+  await evalValue(client, `document.querySelector("[data-scroll-down]").click()`);
+  const afterDown = await waitScrollIdle(client, state.scrollTop);
+  const downName = item.name.replace(/\.png$/, "-scroll-down.png");
+  await writeShot(client, join(outDir, downName));
+  console.log(`${downName} scrollTop ${state.scrollTop} -> ${afterDown}`);
+  if (!(afterDown > state.scrollTop + 80)) {
+    problems.push({ kind: "scroll-down", before: state.scrollTop, after: afterDown });
+  }
+  await evalValue(client, `document.querySelector("[data-scroll-up]").click()`);
+  const afterUp = await waitScrollIdle(client, afterDown);
+  console.log(`${item.name} scrollTop after up ${afterUp}`);
+  if (!(afterUp < afterDown - 80)) {
+    problems.push({ kind: "scroll-up", before: afterDown, after: afterUp });
+  }
+  await evalValue(client, "fitScroller().scrollTop = 0; document.body.scrollTop = 0;");
+  await sleep(80);
+}
+
 async function swipeUp(client) {
   const before = await scrollTop(client);
   const x = Math.round(WIDTH / 2);
@@ -161,6 +231,7 @@ async function main() {
       const value = await evaluate(client);
       await writeShot(client, join(outDir, item.name));
       const problems = [...(value.bad || [])];
+      await clickTimelineScroll(client, outDir, item, value, problems);
       const taller = value.scrollHeight > value.clientHeight + 1;
       if (taller) {
         const moved = await swipeUp(client);
