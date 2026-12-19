@@ -13,7 +13,7 @@ import (
 )
 
 // Handler wires the configured calendar source to the board.
-func Handler(cfg config.Config, now func() time.Time) (http.Handler, error) {
+func Handler(cfg config.Config, now func() time.Time, opts ...web.Option) (http.Handler, error) {
 	if now == nil {
 		now = time.Now
 	}
@@ -26,7 +26,7 @@ func Handler(cfg config.Config, now func() time.Time) (http.Handler, error) {
 		// Loader errors are written so they do not contain the secret URL.
 		slog.Warn("calendar refresh failed", "err", err.Error())
 	}
-	return web.New(cfg.Name, cfg.Home, now, cache.Events), nil
+	return web.New(cfg.Name, cfg.Home, now, cache.Events, opts...), nil
 }
 
 func loader(cfg config.Config, now func() time.Time) (calendar.Loader, error) {

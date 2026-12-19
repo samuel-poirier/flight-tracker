@@ -101,7 +101,9 @@ node "${root}/scripts/fit_measure.mjs" "${out}" "$(cat <<JSON
   {"name":"web-timeline-empty.png","url":"${empty}/timeline"},
   {"name":"web-calendar-worst.png","url":"${worst}/calendar"},
   {"name":"web-calendar-worst-sheet.png","url":"${worst}/calendar?pairing=fit-three-a@example.com"},
-  {"name":"web-timeline-worst.png","url":"${worst}/timeline"}
+  {"name":"web-timeline-worst.png","url":"${worst}/timeline"},
+  {"name":"web-settings.png","url":"${demo}/settings"},
+  {"name":"web-settings-worst.png","url":"${worst}/settings"}
 ]
 JSON
 )"
@@ -311,6 +313,8 @@ capture_wails wails-timeline-empty.png "/timeline" --ics-file "${work}/empty.ics
 capture_wails wails-calendar-worst.png "/calendar" --name "Long Range Desk" --ics-file "${work}/worst.ics"
 capture_wails wails-calendar-worst-sheet.png "/calendar?pairing=fit-three-a@example.com" --name "Long Range Desk" --ics-file "${work}/worst.ics"
 capture_wails wails-timeline-worst.png "/timeline" --name "Long Range Desk" --ics-file "${work}/worst.ics"
+capture_wails wails-settings.png "/settings" --demo
+capture_wails wails-settings-confirm.png "/settings?confirm=exit" --name "Long Range Desk" --demo
 
 mapfile -t wails_frames < <(find "${out}" -name 'wails-*.png' ! -name 'wails-contact.png' | sort)
 if [[ ${#wails_frames[@]} -gt 0 ]]; then

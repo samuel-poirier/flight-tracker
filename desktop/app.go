@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/samuel-poirier/flight-tracker/board"
@@ -95,9 +96,23 @@ func loggingHandler(next http.Handler) http.Handler {
 
 // start builds the window options and hands them to run. run is wails.Run in
 // the desktop build. Tests pass a stub so this package does not open a display
-// or a socket.
-func start(args []string, getenv func(string) string, run func(*options.App) error) error {
-	handler, err := board.NewHandler(args, getenv, time.Now)
+// or a socket. quit is runtime.Quit in the desktop build; it gets the context
+// Wails passes to OnStartup. A nil quit leaves the Exit app button off.
+func start(args []string, getenv func(string) string, run func(*options.App) error, quit func(context.Context)) error {
+	var appCtx atomic.Value
+	var opts []board.Option
+	if quit != nil {
+		opts = append(opts, board.WithExit(func() {
+			ctx, _ := appCtx.Load().(context.Context)
+			if ctx == nil {
+				return
+			}
+			// The asset server writes the "Closing" page after the handler
+			// returns, so the window closes from another goroutine.
+			go quit(ctx)
+		}))
+	}
+	handler, err := board.NewHandler(args, getenv, time.Now, opts...)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(os.Stdout, usageText)
@@ -109,9 +124,10 @@ func start(args []string, getenv func(string) string, run func(*options.App) err
 	if getenv("FLIGHT_TRACKER_FIT_PROBE") == "1" {
 		handler = withFitProbe(handler)
 	}
-	opts := AppOptions(handler)
-	opts.OnStartup = func(context.Context) {
+	app := AppOptions(handler)
+	app.OnStartup = func(ctx context.Context) {
+		appCtx.Store(ctx)
 		slog.Info("desktop ready")
 	}
-	return run(opts)
+	return run(app)
 }
