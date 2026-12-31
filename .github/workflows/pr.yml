@@ -148,7 +148,7 @@ jobs:
           sudo apt-get install -y /tmp/chrome.deb
       - name: Check 1024x600
         run: bash scripts/check_fit_1024x600.sh fit-1024x600
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fit-1024x600
           path: fit-1024x600/
@@ -185,7 +185,7 @@ jobs:
         run: just ${{ matrix.recipe }}
       - name: Launch under qemu
         run: just ${{ matrix.launch }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flight-tracker-desktop-linux-${{ matrix.kind }}
           path: ${{ matrix.binary }}

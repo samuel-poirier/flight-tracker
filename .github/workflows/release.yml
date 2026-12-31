@@ -111,7 +111,7 @@ jobs:
           test -f release/SHA256SUMS
           ls -l release
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pi-zero-2w
           path: release/
